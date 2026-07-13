@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AED.page — Vind een geverifieerde AED bij jou in de buurt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   AED.PAGE — Publieke zoekpagina (mock-up) v1
+   Gebouwd op de AED.online design tokens (DESIGN.md / STYLEGUIDE.md).
+   Structuur/interactiepatroon geinspireerd op de YieldTrackers demo
+   (filterbare directory + tracker-account), volledig herskinned.
+   ============================================================ */
+
+.aed-page-mockup {
+  /* Brand */
+  --aed-green:        #01CC9B;
+  --aed-green-bright: #1FE2B0;
+  --aed-green-soft:   #C8F5E5;
+  --aed-green-deep:   #002E22;
+  /* Dark surfaces */
+  --void:        #000000;
+  --deep-teal:   #02090A;
+  --dark-forest: #061A1C;
+  --forest:      #102620;
+  --dark-border: #1E2C31;
+  /* Light surfaces */
+  --paper:             #FAF7F0;
+  --paper-deep:        #F1ECE0;
+  --cream:             #F5F1E8;
+  --ink-on-paper:      #061A1C;
+  --ink-on-paper-soft: rgba(6, 26, 28, 0.65);
+  --hairline-light:    #EAF2EF;
+  /* Shades */
+  --shade-30: #D4D4D8;
+  --shade-40: #B8B8BC;
+  --shade-50: #A1A1AA;
+  --shade-60: #71717A;
+  /* State */
+  --error-red: #FFB4B4;
+  /* Type families */
+  --aed-display: 'Outfit', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --aed-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, 'Courier New', monospace;
+}
+
+/* ============================================================
+   INBOUND PROTECTION
+   ============================================================ */
+.aed-page-mockup,
+.aed-page-mockup *,
+.aed-page-mockup *::before,
+.aed-page-mockup *::after {
+  box-sizing: border-box !important;
+  font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif !important;
+  font-style: normal !important;
+  margin: 0;
+  padding: 0;
+}
+.aed-page-mockup {
+  font-size: 16px !important;
+  line-height: 1.55 !important;
+  background: var(--deep-teal);
+  color: var(--shade-30);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+.aed-page-mockup span,
+.aed-page-mockup a,
+.aed-page-mockup p,
+.aed-page-mockup div,
+.aed-page-mockup li,
+.aed-page-mockup label {
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+.aed-page-mockup .label,
+.aed-page-mockup .eyebrow,
+.aed-page-mockup .micro,
+.aed-page-mockup .mono,
+.aed-page-mockup .caption {
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, 'Courier New', monospace !important;
+}
+.aed-page-mockup a,
+.aed-page-mockup a:link,
+.aed-page-mockup a:visited {
+  color: inherit !important;
+  text-decoration: none !important;
+}
+.aed-page-mockup button {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.aed-page-mockup button:focus-visible,
+.aed-page-mockup a:focus-visible,
+.aed-page-mockup select:focus-visible,
+.aed-page-mockup input:focus-visible {
+  outline: 2px solid var(--aed-green);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   LAYOUT PRIMITIVES
+   ============================================================ */
+.aed-page-mockup .wrap {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 3vw, 2.5rem);
+}
+.aed-page-mockup .eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(1, 204, 155, 0.10);
+  border: 1px solid rgba(1, 204, 155, 0.30);
+  color: var(--aed-green);
+  font-size: 0.7rem !important;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  padding: 0.45rem 0.95rem;
+  border-radius: 9999px;
+}
+.aed-page-mockup .pulse-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--aed-green);
+  box-shadow: 0 0 0 4px rgba(1,204,155,0.15);
+  animation: aedPageMockupPulseDot 2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+@keyframes aedPageMockupPulseDot {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(1,204,155,0.15); }
+  50% { box-shadow: 0 0 0 8px rgba(1,204,155,0.05); }
+}
+.aed-page-mockup .label-line {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 0.78rem !important;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--shade-50);
+  margin-bottom: 20px;
+}
+.aed-page-mockup .label-line::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(1,204,155,0.5), transparent);
+}
+.aed-page-mockup .label-line.on-paper { color: var(--ink-on-paper-soft); }
+
+/* Buttons */
+.aed-page-mockup .btn-pill-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: #FFFFFF; color: var(--void);
+  font-size: 1.05rem !important; font-weight: 600 !important; line-height: 1 !important;
+  padding: 1rem 1.7rem; border-radius: 9999px;
+  transition: background .18s, color .18s, transform .18s;
+}
+.aed-page-mockup .btn-pill-primary:hover {
+  background: var(--aed-green-bright); color: var(--aed-green-deep);
+  transform: translateY(-2px);
+}
+.aed-page-mockup .btn-pill-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: transparent; color: #FFFFFF;
+  border: 2px solid rgba(255,255,255,0.25);
+  font-size: 1.05rem !important; font-weight: 600 !important; line-height: 1 !important;
+  padding: 1rem 1.7rem; border-radius: 9999px;
+  transition: border-color .18s, background .18s;
+}
+.aed-page-mockup .btn-pill-ghost:hover {
+  border-color: rgba(255,255,255,1); background: rgba(255,255,255,0.05);
+}
+.aed-page-mockup .btn-pill-deep {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--aed-green-deep); color: var(--cream);
+  font-size: 1.05rem !important; font-weight: 600 !important; line-height: 1 !important;
+  padding: 1rem 1.7rem; border-radius: 9999px;
+  transition: background .18s, color .18s;
+}
+.aed-page-mockup .btn-pill-deep:hover { background: var(--aed-green); color: var(--aed-green-deep); }
+.aed-page-mockup .btn-pill-aloe {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--aed-green-soft); color: var(--aed-green-deep);
+  font-size: 0.95rem !important; font-weight: 600 !important; line-height: 1 !important;
+  padding: 0.8rem 1.4rem; border-radius: 9999px;
+  transition: background .18s;
+}
+.aed-page-mockup .btn-pill-aloe:hover { background: #FFFFFF; }
+
+/* ============================================================
+   NAV (Elementor-style header, canonical AED.online spec)
+   ============================================================ */
+.aed-page-mockup .aed-nav {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(2, 9, 10, 0.85);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border-bottom: 1px solid var(--dark-border);
+}
+.aed-page-mockup .aed-nav-inner {
+  max-width: 1320px; margin: 0 auto;
+  padding: 1rem clamp(1rem, 3vw, 2.5rem);
+  display: flex; align-items: center; gap: 32px;
+}
+.aed-page-mockup .aed-wordmark {
+  font-size: 1.3rem !important; font-weight: 700 !important;
+  color: #FFFFFF; letter-spacing: -0.02em; white-space: nowrap;
+}
+.aed-page-mockup .aed-wordmark span { color: var(--aed-green); }
+.aed-page-mockup .aed-nav-links {
+  display: flex; gap: 4px; list-style: none; flex: 1;
+}
+.aed-page-mockup .aed-nav-links a {
+  font-family: var(--aed-mono) !important;
+  font-size: 0.7rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.13em;
+  color: var(--shade-30); padding: 8px 14px; border-radius: 6px;
+  transition: color .15s;
+}
+.aed-page-mockup .aed-nav-links a:hover { color: var(--aed-green); }
+.aed-page-mockup .aed-nav-right { display: flex; align-items: center; gap: 10px; }
+.aed-page-mockup .locale-btn {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--aed-mono) !important; font-size: 0.72rem !important; font-weight: 500 !important;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--shade-40); padding: 8px 10px; border-radius: 6px;
+  transition: color .15s, background .15s;
+}
+.aed-page-mockup .locale-btn:hover { color: #FFFFFF; background: var(--dark-forest); }
+.aed-page-mockup .btn-nav-login {
+  background: transparent; color: #FFFFFF;
+  border: 1.5px solid rgba(255,255,255,0.25);
+  font-size: 0.85rem !important; font-weight: 600 !important;
+  padding: 0.6rem 1.1rem; border-radius: 9999px;
+  transition: border-color .15s;
+}
+.aed-page-mockup .btn-nav-login:hover { border-color: var(--aed-green); color: var(--aed-green); }
+.aed-page-mockup .hamburger-btn { display: none; }
+@media (max-width: 860px) {
+  .aed-page-mockup .aed-nav-links { display: none; }
+  .aed-page-mockup .locale-btn span.locale-label { display: none; }
+}
+
+/* ============================================================
+   HERO (deep-teal canvas)
+   ============================================================ */
+.aed-page-mockup .aed-hero {
+  position: relative;
+  padding: clamp(4rem, 9vw, 7rem) 0 clamp(3rem, 6vw, 4.5rem);
+  overflow: hidden;
+  isolation: isolate;
+}
+.aed-page-mockup .aed-hero::before {
+  content: '';
+  position: absolute; inset: -20%;
+  background:
+    radial-gradient(ellipse 55% 50% at 10% 20%, rgba(1,204,155,0.18), transparent 60%),
+    radial-gradient(ellipse 50% 55% at 92% 75%, rgba(1,204,155,0.12), transparent 60%);
+  z-index: -1;
+  pointer-events: none;
+}
+.aed-page-mockup .aed-hero-content { max-width: 760px; }
+.aed-page-mockup .aed-hero h1 {
+  font-size: clamp(2.3rem, 5.4vw, 4.4rem) !important;
+  font-weight: 300 !important; line-height: 1.04 !important;
+  letter-spacing: -0.03em !important; color: #FFFFFF !important;
+  margin-bottom: 22px;
+}
+.aed-page-mockup .aed-hero .lead {
+  font-size: clamp(1.05rem, 1.4vw, 1.25rem) !important;
+  font-weight: 300 !important; color: var(--shade-30);
+  max-width: 42em; margin-bottom: 36px;
+}
+.aed-page-mockup .aed-hero-ctas { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 56px; }
+.aed-page-mockup .aed-stats {
+  display: flex; gap: clamp(28px, 5vw, 56px); flex-wrap: wrap;
+  padding-top: 32px; border-top: 1px solid var(--dark-border);
+}
+.aed-page-mockup .aed-stat-num {
+  font-family: var(--aed-mono) !important;
+  font-size: 1.9rem !important; font-weight: 500 !important;
+  color: #FFFFFF; display: block; line-height: 1.1 !important;
+}
+.aed-page-mockup .aed-stat-label {
+  font-family: var(--aed-mono) !important;
+  font-size: 0.68rem !important; text-transform: uppercase; letter-spacing: 0.13em;
+  color: var(--shade-50);
+}
+
+/* ============================================================
+   ZOEK / LIJST SECTIE (paper canvas)
+   ============================================================ */
+.aed-page-mockup .aed-register {
+  background: var(--paper); color: var(--ink-on-paper);
+  padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+}
+.aed-page-mockup .aed-register h2 {
+  font-size: clamp(1.8rem, 3.4vw, 2.6rem) !important;
+  font-weight: 300 !important; letter-spacing: -0.025em !important;
+  color: var(--ink-on-paper) !important; margin-bottom: 8px;
+}
+.aed-page-mockup .aed-register .lead-sm {
+  color: var(--ink-on-paper-soft); font-size: 1.05rem !important; font-weight: 400 !important;
+  max-width: 46em; margin-bottom: 32px;
+}
+
+/* Filter bar */
+.aed-page-mockup .filter-bar {
+  display: flex; flex-wrap: wrap; align-items: end; gap: 20px 28px;
+  padding-bottom: 20px; margin-bottom: 24px;
+  border-bottom: 1px solid var(--hairline-light);
+}
+.aed-page-mockup .filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+.aed-page-mockup .filter-field.grow { flex: 1; min-width: 220px; }
+.aed-page-mockup .filter-field label {
+  font-family: var(--aed-mono) !important;
+  font-size: 0.66rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.13em;
+  color: var(--ink-on-paper-soft);
+}
+.aed-page-mockup .filter-field input[type="text"],
+.aed-page-mockup .filter-field select {
+  appearance: none; -webkit-appearance: none;
+  background: transparent;
+  border: none; border-bottom: 1px solid rgba(6,26,28,0.18);
+  color: var(--ink-on-paper);
+  font-size: 1.05rem !important; font-weight: 400 !important;
+  padding: 0.6rem 1.4rem 0.6rem 0;
+  min-height: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2361726E' stroke-width='1.6' fill='none' fill-rule='evenodd' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.1rem center;
+  transition: border-color .15s, border-width .15s;
+}
+.aed-page-mockup .filter-field input[type="text"] { background-image: none; }
+.aed-page-mockup .filter-field input[type="text"]:focus,
+.aed-page-mockup .filter-field select:focus {
+  border-bottom-color: var(--aed-green) !important; border-bottom-width: 2px !important; outline: none;
+}
+.aed-page-mockup .filter-reset {
+  font-family: var(--aed-mono) !important; font-size: 0.75rem !important; font-weight: 600 !important;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--ink-on-paper-soft); padding: 0.6rem 0; align-self: center;
+  border-bottom: 1px solid transparent;
+}
+.aed-page-mockup .filter-reset:hover { color: var(--aed-green-deep); border-bottom-color: var(--aed-green-deep); }
+
+/* Table (desktop) */
+.aed-page-mockup .aed-table-wrap { overflow-x: auto; }
+.aed-page-mockup table.aed-table { width: 100%; border-collapse: collapse; }
+.aed-page-mockup table.aed-table th {
+  text-align: left;
+  font-family: var(--aed-mono) !important;
+  font-size: 0.66rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--ink-on-paper-soft);
+  padding: 0 14px 10px 0;
+  border-bottom: 1px solid var(--hairline-light);
+  white-space: nowrap;
+}
+.aed-page-mockup table.aed-table td {
+  padding: 16px 14px 16px 0;
+  border-bottom: 1px solid var(--hairline-light);
+  font-size: 0.95rem !important; font-weight: 400 !important;
+  vertical-align: middle;
+}
+.aed-page-mockup table.aed-table tr:hover td { background: rgba(1,204,155,0.04); }
+.aed-page-mockup .cell-brand { font-weight: 500 !important; color: var(--ink-on-paper); }
+.aed-page-mockup .cell-brand small { display: block; font-weight: 400 !important; color: var(--ink-on-paper-soft); font-size: 0.85em; }
+.aed-page-mockup .cell-loc small { display: block; color: var(--ink-on-paper-soft); font-size: 0.85em; }
+.aed-page-mockup .status-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--aed-mono) !important;
+  font-size: 0.7rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.aed-page-mockup .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.aed-page-mockup .status-dot.ok { background: var(--aed-green); box-shadow: 0 0 0 3px rgba(1,204,155,0.18); }
+.aed-page-mockup .status-dot.soon { background: transparent; border: 2px solid rgba(255,180,180,0.9); }
+.aed-page-mockup .status-dot.expired { background: var(--error-red); }
+.aed-page-mockup .status-pill.ok { color: var(--aed-green-deep); }
+.aed-page-mockup .status-pill.soon { color: #B23A3A; }
+.aed-page-mockup .status-pill.expired { color: #B23A3A; }
+.aed-page-mockup .row-cta {
+  font-family: var(--aed-mono) !important; font-size: 0.72rem !important; font-weight: 600 !important;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--aed-green-deep);
+  white-space: nowrap;
+}
+.aed-page-mockup .row-cta:hover { color: var(--aed-green); }
+
+/* Card view (mobile) */
+.aed-page-mockup .aed-cards { display: none; flex-direction: column; gap: 12px; }
+.aed-page-mockup .aed-card {
+  background: #FFFFFF; border: 1px solid var(--hairline-light); border-radius: 14px;
+  padding: 16px 18px;
+}
+.aed-page-mockup .aed-card-top { display: flex; justify-content: space-between; align-items: start; gap: 10px; margin-bottom: 8px; }
+.aed-page-mockup .aed-card-brand { font-weight: 500 !important; font-size: 1rem !important; }
+.aed-page-mockup .aed-card-loc { color: var(--ink-on-paper-soft); font-size: 0.88rem !important; margin-bottom: 10px; }
+.aed-page-mockup .aed-card-foot { display: flex; justify-content: space-between; align-items: center; }
+.aed-page-mockup .empty-state {
+  display: none; text-align: center; padding: 48px 20px; color: var(--ink-on-paper-soft);
+  font-size: 1rem !important;
+}
+@media (max-width: 760px) {
+  .aed-page-mockup .aed-table-wrap { display: none; }
+  .aed-page-mockup .aed-cards { display: flex; }
+}
+
+/* ============================================================
+   CTA BAND (dark-forest)
+   ============================================================ */
+.aed-page-mockup .aed-cta-band {
+  background: var(--dark-forest); color: #FFFFFF;
+  padding: clamp(3rem, 6vw, 4.5rem) 0;
+  border-top: 1px solid var(--dark-border); border-bottom: 1px solid var(--dark-border);
+}
+.aed-page-mockup .aed-cta-band .wrap {
+  display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap;
+}
+.aed-page-mockup .aed-cta-band h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2rem) !important; font-weight: 300 !important;
+  letter-spacing: -0.02em !important; color: #FFFFFF !important; max-width: 30em;
+}
+.aed-page-mockup .aed-cta-band .lead-cta { color: var(--shade-30); margin-top: 8px; font-size: 1rem !important; max-width: 32em; }
+
+/* ============================================================
+   FOOTER (void)
+   ============================================================ */
+.aed-page-mockup .aed-footer {
+  background: var(--void); border-top: 1px solid var(--dark-border);
+  padding: clamp(3rem, 6vw, 5rem) 0 2rem;
+}
+.aed-page-mockup .footer-cols {
+  display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 24px;
+  margin-bottom: 48px;
+}
+.aed-page-mockup .footer-cols h4 {
+  font-family: var(--aed-mono) !important; font-size: 0.72rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.14em; color: var(--shade-50); margin-bottom: 16px;
+}
+.aed-page-mockup .footer-cols ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.aed-page-mockup .footer-cols a {
+  font-size: 0.9rem !important; color: var(--shade-30);
+  border-bottom: 1px solid transparent;
+}
+.aed-page-mockup .footer-cols a:hover { color: var(--aed-green); }
+.aed-page-mockup .footer-legal {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  padding-top: 24px; border-top: 1px solid var(--dark-border);
+  font-family: var(--aed-mono) !important; font-size: 0.72rem !important;
+  text-transform: uppercase; letter-spacing: 0.13em; color: var(--shade-60);
+}
+.aed-page-mockup .footer-legal .locale-switch { display: flex; gap: 6px; }
+.aed-page-mockup .footer-legal .locale-switch button {
+  color: var(--shade-50); padding: 4px 8px; border-radius: 6px;
+}
+.aed-page-mockup .footer-legal .locale-switch button.is-active { color: var(--aed-green); background: rgba(1,204,155,0.08); }
+@media (max-width: 860px) {
+  .aed-page-mockup .footer-cols { grid-template-columns: 1fr 1fr; }
+}
+
+/* ============================================================
+   OTP MODAL
+   ============================================================ */
+.aed-page-mockup .aed-modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: rgba(2,9,10,0.7);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.aed-page-mockup .aed-modal-overlay.is-open { display: flex; }
+.aed-page-mockup .aed-modal {
+  background: var(--deep-teal); border: 1px solid var(--dark-border);
+  border-radius: 18px; width: 100%; max-width: 420px; padding: 32px 28px 28px;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.5), 0 60px 160px rgba(1,204,155,0.08);
+}
+.aed-page-mockup .aed-modal-top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px; }
+.aed-page-mockup .aed-modal h3 {
+  font-size: 1.4rem !important; font-weight: 400 !important; color: #FFFFFF !important;
+  letter-spacing: -0.01em !important;
+}
+.aed-page-mockup .aed-modal-close {
+  color: var(--shade-50); font-size: 1.3rem !important; line-height: 1 !important; padding: 4px;
+}
+.aed-page-mockup .aed-modal-close:hover { color: #FFFFFF; }
+.aed-page-mockup .aed-modal p.sub {
+  color: var(--shade-40); font-size: 0.92rem !important; margin-bottom: 22px;
+}
+.aed-page-mockup .aed-modal-field { margin-bottom: 18px; }
+.aed-page-mockup .aed-modal-field label {
+  font-family: var(--aed-mono) !important; font-size: 0.66rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.13em; color: var(--shade-50);
+  display: block; margin-bottom: 6px;
+}
+.aed-page-mockup .aed-modal-field input {
+  width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.18);
+  color: #FFFFFF; font-size: 1.05rem !important; padding: 0.7rem 0; min-height: 44px;
+}
+.aed-page-mockup .aed-modal-field input:focus { border-bottom: 2px solid var(--aed-green); outline: none; }
+.aed-page-mockup .aed-modal-consent {
+  display: flex; gap: 10px; align-items: start; margin-bottom: 24px;
+  font-size: 0.82rem !important; color: var(--shade-40);
+}
+.aed-page-mockup .aed-modal-consent input { accent-color: var(--aed-green); margin-top: 3px; flex-shrink: 0; }
+.aed-page-mockup .aed-modal .btn-pill-primary { width: 100%; }
+.aed-page-mockup .aed-modal-step { display: none; }
+.aed-page-mockup .aed-modal-step.is-active { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aed-page-mockup .pulse-dot { animation: none !important; }
+  .aed-page-mockup * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="aed-page-mockup">
+
+  <!-- NAV -->
+  <nav class="aed-nav">
+    <div class="aed-nav-inner">
+      <a href="#" class="aed-wordmark">AED<span>.page</span></a>
+      <ul class="aed-nav-links">
+        <li><a href="#register">Zoek een AED</a></li>
+        <li><a href="#" onclick="openModal();return false;">Registreer je AED</a></li>
+        <li><a href="#">Voor merken</a></li>
+        <li><a href="#">Voor dealers</a></li>
+      </ul>
+      <div class="aed-nav-right">
+        <button class="locale-btn" aria-label="Taal en land">🌐 <span class="locale-label">NL</span></button>
+        <button class="btn-nav-login" onclick="openModal()">Inloggen</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="aed-hero">
+    <div class="wrap">
+      <div class="aed-hero-content">
+        <div class="eyebrow-pill"><span class="pulse-dot"></span>AED.page &middot; live register</div>
+        <h1>Weet direct waar de dichtstbijzijnde AED staat, en of hij nog werkt.</h1>
+        <p class="lead">Een onafhankelijk, geverifieerd AED-register. Voor eigenaren, merken en dealers.
+          Nu live in Nederland en het Verenigd Koninkrijk.</p>
+        <div class="aed-hero-ctas">
+          <a href="#register" class="btn-pill-primary">Zoek een AED</a>
+          <button class="btn-pill-ghost" onclick="openModal()">Registreer je AED</button>
+        </div>
+      </div>
+      <div class="aed-stats">
+        <div><span class="aed-stat-num" id="stat-total">128</span><span class="aed-stat-label">AEDs geregistreerd</span></div>
+        <div><span class="aed-stat-num">6</span><span class="aed-stat-label">Merken aangesloten</span></div>
+        <div><span class="aed-stat-num">2</span><span class="aed-stat-label">Landen live: NL, UK</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ZOEK / REGISTER -->
+  <section class="aed-register" id="register">
+    <div class="wrap">
+      <div class="label-line on-paper">Register</div>
+      <h2>Alle geverifieerde AEDs</h2>
+      <p class="lead-sm">Zoek op plaats, merk of land. Groen betekent recent gecontroleerd, rood betekent dat de eigenaar de pads of batterij moet vervangen.</p>
+
+      <div class="filter-bar">
+        <div class="filter-field grow">
+          <label for="f-search">Zoeken</label>
+          <input type="text" id="f-search" placeholder="Plaats of merk..." oninput="renderList()">
+        </div>
+        <div class="filter-field">
+          <label for="f-land">Land</label>
+          <select id="f-land" onchange="renderList()">
+            <option value="">Alle landen</option>
+            <option value="Nederland">Nederland</option>
+            <option value="UK">Verenigd Koninkrijk</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-merk">Merk</label>
+          <select id="f-merk" onchange="renderList()">
+            <option value="">Alle merken</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-status">Status</label>
+          <select id="f-status" onchange="renderList()">
+            <option value="">Alle statussen</option>
+            <option value="ok">Geverifieerd</option>
+            <option value="soon">Verloopt binnenkort</option>
+            <option value="expired">Verlopen</option>
+          </select>
+        </div>
+        <button class="filter-reset" onclick="resetFilters()">Reset filters</button>
+      </div>
+
+      <div class="aed-table-wrap">
+        <table class="aed-table">
+          <thead>
+            <tr>
+              <th>Merk &amp; model</th>
+              <th>Locatie</th>
+              <th>Land</th>
+              <th>Status</th>
+              <th>Bijgewerkt</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <div class="aed-cards" id="card-list"></div>
+      <div class="empty-state" id="empty-state">Geen AEDs gevonden met deze filters. Probeer een andere zoekterm.</div>
+    </div>
+  </section>
+
+  <!-- CTA BAND -->
+  <section class="aed-cta-band">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow-pill" style="margin-bottom:16px"><span class="pulse-dot"></span>Voor eigenaren</div>
+        <h2>Heb je een AED in beheer? Registreer 'm in twee minuten.</h2>
+        <p class="lead-cta">Serienummer en merk als unieke sleutel, e-mail- en mobiele verificatie, en automatische herinneringen zodra pads of batterij aan vervanging toe zijn.</p>
+      </div>
+      <button class="btn-pill-deep" onclick="openModal()">Start registratie</button>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="aed-footer">
+    <div class="wrap">
+      <div class="footer-cols">
+        <div>
+          <a href="#" class="aed-wordmark">AED<span>.page</span></a>
+          <p style="margin-top:14px;color:var(--shade-60);font-size:0.85rem;max-width:22em">Een onafhankelijk, internationaal AED-register. Opgezet met merken, dealers en beheerders.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="#register">Zoek een AED</a></li>
+            <li><a href="#" onclick="openModal();return false;">Registreer je AED</a></li>
+            <li><a href="#">Mijn AEDs</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Partners</h4>
+          <ul>
+            <li><a href="#">Voor merken</a></li>
+            <li><a href="#">Voor dealers</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Over</h4>
+          <ul>
+            <li><a href="#">Missie</a></li>
+            <li><a href="#">Over AED.page</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Juridisch</h4>
+          <ul>
+            <li><a href="#">Privacybeleid</a></li>
+            <li><a href="#">Voorwaarden</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-legal">
+        <span>&copy; 2026 AED.page. Onafhankelijk AED-register.</span>
+        <div class="locale-switch">
+          <button class="is-active">Nederland / NL</button>
+          <button>United Kingdom / EN</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- OTP MODAL -->
+  <div class="aed-modal-overlay" id="aed-modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="aed-modal">
+      <div class="aed-modal-step is-active" id="modal-step-1">
+        <div class="aed-modal-top">
+          <h3>Registreer je AED</h3>
+          <button class="aed-modal-close" onclick="closeModal()" aria-label="Sluiten">&times;</button>
+        </div>
+        <p class="sub">We verifieren e-mail en mobiel voordat de registratie definitief is.</p>
+        <div class="aed-modal-field">
+          <label for="m-email">E-mailadres</label>
+          <input type="email" id="m-email" placeholder="naam@voorbeeld.nl">
+        </div>
+        <div class="aed-modal-field">
+          <label for="m-phone">Mobiel nummer</label>
+          <input type="tel" id="m-phone" placeholder="06 12345678">
+        </div>
+        <div class="aed-modal-consent">
+          <input type="checkbox" id="m-consent">
+          <label for="m-consent">Ik ga akkoord met de verwerking van deze gegevens volgens het privacybeleid.</label>
+        </div>
+        <button class="btn-pill-primary" onclick="goToStep2()">Verstuur verificatiecode</button>
+      </div>
+      <div class="aed-modal-step" id="modal-step-2">
+        <div class="aed-modal-top">
+          <h3>Bevestig de code</h3>
+          <button class="aed-modal-close" onclick="closeModal()" aria-label="Sluiten">&times;</button>
+        </div>
+        <p class="sub">We hebben een code gestuurd per e-mail en per SMS.</p>
+        <div class="aed-modal-field">
+          <label for="m-code-email">Code uit e-mail</label>
+          <input type="text" id="m-code-email" placeholder="000000">
+        </div>
+        <div class="aed-modal-field">
+          <label for="m-code-sms">Code uit SMS</label>
+          <input type="text" id="m-code-sms" placeholder="000000">
+        </div>
+        <button class="btn-pill-primary" onclick="closeModal()">Bevestig en start registratie</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var AEDS = [
+    { merk:'Philips', model:'HeartStart FRx', plaats:'Amsterdam', type:'Sportschool', land:'Nederland', status:'ok', bijgewerkt:'3 dagen geleden' },
+    { merk:'ZOLL', model:'AED 3', plaats:'Rotterdam', type:'Kantoor', land:'Nederland', status:'ok', bijgewerkt:'1 week geleden' },
+    { merk:'Physio-Control', model:'LIFEPAK CR2', plaats:'Utrecht', type:'Openbare ruimte', land:'Nederland', status:'soon', bijgewerkt:'5 maanden geleden' },
+    { merk:'Defibtech', model:'Lifeline VIEW', plaats:'Den Haag', type:'Zorginstelling', land:'Nederland', status:'ok', bijgewerkt:'2 dagen geleden' },
+    { merk:'Schiller', model:'FRED PA-1', plaats:'Eindhoven', type:'Bedrijf', land:'Nederland', status:'expired', bijgewerkt:'14 maanden geleden' },
+    { merk:'Philips', model:'HeartStart HS1', plaats:'Groningen', type:'Sportschool', land:'Nederland', status:'ok', bijgewerkt:'6 dagen geleden' },
+    { merk:'ZOLL', model:'AED Plus', plaats:'Manchester', type:'Kantoor', land:'UK', status:'ok', bijgewerkt:'4 dagen geleden' },
+    { merk:'Physio-Control', model:'LIFEPAK CR2', plaats:'Bristol', type:'Openbare ruimte', land:'UK', status:'soon', bijgewerkt:'4 maanden geleden' },
+    { merk:'Philips', model:'HeartStart FRx', plaats:'Leeds', type:'Zorginstelling', land:'UK', status:'ok', bijgewerkt:'1 dag geleden' },
+    { merk:'Defibtech', model:'Lifeline AED', plaats:'Birmingham', type:'Bedrijf', land:'UK', status:'expired', bijgewerkt:'11 maanden geleden' },
+    { merk:'HeartSine', model:'samaritan PAD 350P', plaats:'Londen', type:'Openbare ruimte', land:'UK', status:'ok', bijgewerkt:'2 weken geleden' },
+    { merk:'Schiller', model:'FRED easy', plaats:'Maastricht', type:'Sportschool', land:'Nederland', status:'ok', bijgewerkt:'5 dagen geleden' }
+  ];
+
+  var STATUS_LABEL = { ok: 'Geverifieerd', soon: 'Verloopt binnenkort', expired: 'Verlopen' };
+
+  function populateMerkFilter() {
+    var select = document.getElementById('f-merk');
+    var merken = Array.from(new Set(AEDS.map(function(a){ return a.merk; }))).sort();
+    merken.forEach(function(m) {
+      var opt = document.createElement('option');
+      opt.value = m; opt.textContent = m;
+      select.appendChild(opt);
+    });
+  }
+
+  function statusMarkup(status) {
+    var cls = status;
+    return '<span class="status-pill ' + cls + '"><span class="status-dot ' + cls + '"></span>' + STATUS_LABEL[status] + '</span>';
+  }
+
+  window.renderList = function() {
+    var q = document.getElementById('f-search').value.toLowerCase().trim();
+    var land = document.getElementById('f-land').value;
+    var merk = document.getElementById('f-merk').value;
+    var status = document.getElementById('f-status').value;
+
+    var filtered = AEDS.filter(function(a) {
+      if (land && a.land !== land) return false;
+      if (merk && a.merk !== merk) return false;
+      if (status && a.status !== status) return false;
+      if (q && (a.plaats.toLowerCase().indexOf(q) === -1 && a.merk.toLowerCase().indexOf(q) === -1)) return false;
+      return true;
+    });
+
+    var tbody = document.getElementById('table-body');
+    var cardList = document.getElementById('card-list');
+    var emptyState = document.getElementById('empty-state');
+    tbody.innerHTML = '';
+    cardList.innerHTML = '';
+
+    if (filtered.length === 0) {
+      emptyState.style.display = 'block';
+      return;
+    }
+    emptyState.style.display = 'none';
+
+    filtered.forEach(function(a) {
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td class="cell-brand">' + a.merk + '<small>' + a.model + '</small></td>' +
+        '<td class="cell-loc">' + a.plaats + '<small>' + a.type + '</small></td>' +
+        '<td>' + a.land + '</td>' +
+        '<td>' + statusMarkup(a.status) + '</td>' +
+        '<td>' + a.bijgewerkt + '</td>' +
+        '<td><a href="#" class="row-cta" onclick="return false;">Details &rarr;</a></td>';
+      tbody.appendChild(tr);
+
+      var card = document.createElement('div');
+      card.className = 'aed-card';
+      card.innerHTML =
+        '<div class="aed-card-top"><span class="aed-card-brand">' + a.merk + ' ' + a.model + '</span>' + statusMarkup(a.status) + '</div>' +
+        '<div class="aed-card-loc">' + a.plaats + ' (' + a.type + '), ' + a.land + '</div>' +
+        '<div class="aed-card-foot"><span style="font-size:0.8rem;color:var(--ink-on-paper-soft)">Bijgewerkt: ' + a.bijgewerkt + '</span><a href="#" class="row-cta" onclick="return false;">Details &rarr;</a></div>';
+      cardList.appendChild(card);
+    });
+
+    document.getElementById('stat-total').textContent = AEDS.length;
+  };
+
+  window.resetFilters = function() {
+    document.getElementById('f-search').value = '';
+    document.getElementById('f-land').value = '';
+    document.getElementById('f-merk').value = '';
+    document.getElementById('f-status').value = '';
+    renderList();
+  };
+
+  window.openModal = function() {
+    document.getElementById('aed-modal-overlay').classList.add('is-open');
+    document.getElementById('modal-step-1').classList.add('is-active');
+    document.getElementById('modal-step-2').classList.remove('is-active');
+    document.body.style.overflow = 'hidden';
+  };
+  window.closeModal = function() {
+    document.getElementById('aed-modal-overlay').classList.remove('is-open');
+    document.body.style.overflow = '';
+  };
+  window.goToStep2 = function() {
+    document.getElementById('modal-step-1').classList.remove('is-active');
+    document.getElementById('modal-step-2').classList.add('is-active');
+  };
+
+  populateMerkFilter();
+  renderList();
+})();
+</script>
+
+</body>
+</html>

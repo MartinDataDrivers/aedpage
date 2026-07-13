@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sportcentrum Jansen Groep — AED.page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   AED.PAGE — Organisatie / locatie / rollen laag (mock-up) v1
+   Organisatie -> Locaties -> AEDs, met RBAC: Beheerder (alle
+   locaties) vs Locatiebeheerder (eigen toegewezen locatie(s)).
+   Bouwt voort op de "Mijn AEDs" dashboard-mockup.
+   ============================================================ */
+
+.aed-org {
+  --aed-green:        #01CC9B;
+  --aed-green-bright: #1FE2B0;
+  --aed-green-soft:   #C8F5E5;
+  --aed-green-deep:   #002E22;
+  --void:        #000000;
+  --deep-teal:   #02090A;
+  --dark-forest: #061A1C;
+  --forest:      #102620;
+  --dark-border: #1E2C31;
+  --paper:             #FAF7F0;
+  --paper-deep:        #F1ECE0;
+  --cream:             #F5F1E8;
+  --ink-on-paper:      #061A1C;
+  --ink-on-paper-soft: rgba(6, 26, 28, 0.65);
+  --hairline-light:    #EAF2EF;
+  --shade-30: #D4D4D8;
+  --shade-40: #B8B8BC;
+  --shade-50: #A1A1AA;
+  --shade-60: #71717A;
+  --error-red: #FFB4B4;
+  --aed-display: 'Outfit', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --aed-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, 'Courier New', monospace;
+}
+
+.aed-org, .aed-org *, .aed-org *::before, .aed-org *::after {
+  box-sizing: border-box !important;
+  font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif !important;
+  font-style: normal !important;
+  margin: 0; padding: 0;
+}
+.aed-org {
+  font-size: 16px !important; line-height: 1.55 !important;
+  background: var(--paper); color: var(--ink-on-paper);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip; min-height: 100vh;
+}
+.aed-org span, .aed-org a, .aed-org p, .aed-org div, .aed-org li, .aed-org label {
+  font-size: inherit !important; line-height: inherit !important;
+}
+.aed-org .mono, .aed-org .label, .aed-org .eyebrow, .aed-org .micro {
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, 'Courier New', monospace !important;
+}
+.aed-org a, .aed-org a:link, .aed-org a:visited { color: inherit !important; text-decoration: none !important; }
+.aed-org button, .aed-org select, .aed-org input { font-family: inherit !important; font-size: inherit !important; }
+.aed-org button { background: none; border: none; cursor: pointer; }
+.aed-org button:focus-visible, .aed-org a:focus-visible, .aed-org input:focus-visible, .aed-org select:focus-visible {
+  outline: 2px solid var(--aed-green); outline-offset: 2px;
+}
+.aed-org .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(1rem, 3vw, 2.5rem); }
+
+/* Topbar */
+.aed-org .app-topbar { position: sticky; top: 0; z-index: 200; background: var(--deep-teal); border-bottom: 1px solid var(--dark-border); }
+.aed-org .app-topbar-inner { max-width: 1180px; margin: 0 auto; padding: 0.8rem clamp(1rem, 3vw, 2.5rem); display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.aed-org .aed-wordmark { font-size: 1.15rem !important; font-weight: 700 !important; color: #FFFFFF; letter-spacing: -0.02em; }
+.aed-org .aed-wordmark span { color: var(--aed-green); }
+.aed-org .org-crumb { font-family: var(--aed-mono) !important; font-size: 0.75rem !important; font-weight: 500 !important; color: var(--shade-50); text-transform: uppercase; letter-spacing: 0.07em; padding-left: 16px; border-left: 1px solid var(--dark-border); }
+.aed-org .app-topbar-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.aed-org .btn-scan-qr {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--dark-forest); border: 1px solid var(--dark-border); color: #FFFFFF;
+  font-size: 0.78rem !important; font-weight: 600 !important; padding: 8px 14px; border-radius: 9999px;
+  transition: border-color .15s, color .15s;
+}
+.aed-org .btn-scan-qr:hover { border-color: var(--aed-green); color: var(--aed-green); }
+.aed-org .role-demo {
+  display: flex; align-items: center; gap: 8px; background: var(--dark-forest); border: 1px dashed rgba(255,255,255,0.2);
+  border-radius: 9999px; padding: 5px 6px 5px 14px;
+}
+.aed-org .role-demo span.tag { font-family: var(--aed-mono) !important; font-size: 0.62rem !important; text-transform: uppercase; letter-spacing: 0.1em; color: var(--shade-50); }
+.aed-org .role-demo select {
+  background: var(--void); color: #FFFFFF; border: none; border-radius: 9999px; padding: 6px 12px;
+  font-size: 0.78rem !important; font-weight: 500 !important;
+}
+.aed-org .user-chip { display: flex; align-items: center; gap: 8px; background: var(--dark-forest); border: 1px solid var(--dark-border); border-radius: 9999px; padding: 6px 14px 6px 6px; }
+.aed-org .user-avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--aed-green-soft); color: var(--aed-green-deep); display: flex; align-items: center; justify-content: center; font-size: 0.65rem !important; font-weight: 700 !important; }
+.aed-org .user-chip span { font-size: 0.8rem !important; color: #FFFFFF; font-weight: 500 !important; }
+@media (max-width: 760px) { .aed-org .org-crumb { display: none; } }
+
+/* Secondary nav */
+.aed-org .sub-nav { background: #FFFFFF; border-bottom: 1px solid var(--hairline-light); }
+.aed-org .sub-nav-inner { max-width: 1180px; margin: 0 auto; padding: 0 clamp(1rem, 3vw, 2.5rem); display: flex; gap: 4px; }
+.aed-org .sub-nav-tab {
+  font-family: var(--aed-mono) !important; font-size: 0.75rem !important; font-weight: 600 !important;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-on-paper-soft);
+  padding: 14px 6px; margin-right: 26px; border-bottom: 2px solid transparent;
+}
+.aed-org .sub-nav-tab.is-active { color: var(--ink-on-paper); border-bottom-color: var(--aed-green); }
+.aed-org .sub-nav-tab.is-hidden { display: none; }
+
+/* Buttons */
+.aed-org .btn-pill-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--ink-on-paper); color: #FFFFFF; font-size: 0.92rem !important; font-weight: 600 !important; line-height: 1 !important; padding: 0.75rem 1.3rem; border-radius: 9999px; transition: background .18s; }
+.aed-org .btn-pill-primary:hover { background: var(--aed-green-deep); }
+.aed-org .btn-pill-aloe { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--aed-green-soft); color: var(--aed-green-deep); font-size: 0.86rem !important; font-weight: 600 !important; padding: 0.65rem 1.15rem; border-radius: 9999px; }
+.aed-org .btn-pill-aloe:hover { background: var(--aed-green); color: #FFF; }
+.aed-org .btn-pill-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: transparent; color: var(--ink-on-paper); border: 1.5px solid rgba(6,26,28,0.2); font-size: 0.86rem !important; font-weight: 600 !important; padding: 0.63rem 1.15rem; border-radius: 9999px; }
+.aed-org .btn-pill-ghost:hover { border-color: var(--ink-on-paper); }
+.aed-org .btn-text-danger { font-family: var(--aed-mono) !important; font-size: 0.74rem !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: 0.06em; color: #B23A3A; border-bottom: 1px solid transparent; }
+.aed-org .btn-text-danger:hover { border-bottom-color: #B23A3A; }
+.aed-org .link-mono { font-family: var(--aed-mono) !important; font-size: 0.75rem !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: 0.07em; color: var(--aed-green-deep); }
+.aed-org .link-mono:hover { color: var(--aed-green); }
+
+.aed-org .app-body { padding: clamp(1.8rem, 4vw, 2.8rem) 0 clamp(3rem, 6vw, 4rem); }
+.aed-org .view-panel { display: none; }
+.aed-org .view-panel.is-active { display: block; }
+.aed-org .page-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+.aed-org .page-head h1 { font-size: clamp(1.5rem, 2.6vw, 2.1rem) !important; font-weight: 300 !important; letter-spacing: -0.02em !important; color: var(--ink-on-paper) !important; }
+.aed-org .page-head .sub { color: var(--ink-on-paper-soft); font-size: 0.95rem !important; margin-top: 4px; }
+.aed-org .back-link { display: inline-flex; align-items: center; gap: 6px; font-family: var(--aed-mono) !important; font-size: 0.74rem !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-on-paper-soft); margin-bottom: 20px; }
+.aed-org .back-link:hover { color: var(--aed-green-deep); }
+
+/* KPI + alert (reused pattern) */
+.aed-org .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.aed-org .kpi-card { background: #FFFFFF; border: 1px solid var(--hairline-light); border-radius: 14px; padding: 18px 20px; }
+.aed-org .kpi-num { font-family: var(--aed-mono) !important; font-size: 1.8rem !important; font-weight: 500 !important; display: block; color: var(--ink-on-paper); }
+.aed-org .kpi-label { font-family: var(--aed-mono) !important; font-size: 0.66rem !important; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-on-paper-soft); }
+@media (max-width: 860px) { .aed-org .kpi-row { grid-template-columns: 1fr 1fr; } }
+
+/* Location cards */
+.aed-org .location-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.aed-org .location-card { background: #FFFFFF; border: 1px solid var(--hairline-light); border-radius: 16px; padding: 20px 22px; cursor: pointer; transition: border-color .15s, transform .15s; }
+.aed-org .location-card:hover { border-color: var(--aed-green); transform: translateY(-2px); }
+.aed-org .location-card-top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px; gap: 8px; }
+.aed-org .type-badge { font-size: 0.7rem !important; font-weight: 500 !important; color: var(--ink-on-paper-soft); }
+.aed-org .location-card h3 { font-size: 1.05rem !important; font-weight: 500 !important; color: var(--ink-on-paper) !important; }
+.aed-org .location-card .loc-addr { font-size: 0.85rem !important; color: var(--ink-on-paper-soft); margin-bottom: 14px; }
+.aed-org .location-card-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--hairline-light); font-size: 0.8rem !important; }
+.aed-org .loc-manager { color: var(--ink-on-paper-soft); }
+.aed-org .loc-manager.unassigned { color: #B23A3A; }
+.aed-org .loc-count { font-family: var(--aed-mono) !important; color: var(--ink-on-paper-soft); }
+@media (max-width: 980px) { .aed-org .location-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .aed-org .location-grid { grid-template-columns: 1fr; } }
+
+.aed-org .status-badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--aed-mono) !important; font-size: 0.66rem !important; font-weight: 500 !important; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 9999px; }
+.aed-org .status-badge.ok { background: var(--aed-green-soft); color: var(--aed-green-deep); }
+.aed-org .status-badge.attention { background: #FFE7E7; color: #7A2626; }
+
+/* Tables (assets, team) shared */
+.aed-org .assets-table-wrap { overflow-x: auto; margin-top: 10px; }
+.aed-org table.data-table { width: 100%; border-collapse: collapse; }
+.aed-org table.data-table th { text-align: left; font-family: var(--aed-mono) !important; font-size: 0.64rem !important; font-weight: 500 !important; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-on-paper-soft); padding: 0 14px 10px 0; border-bottom: 1px solid var(--hairline-light); white-space: nowrap; }
+.aed-org table.data-table td { padding: 15px 14px 15px 0; border-bottom: 1px solid var(--hairline-light); font-size: 0.94rem !important; vertical-align: middle; }
+.aed-org table.data-table tr.is-clickable { cursor: pointer; }
+.aed-org table.data-table tr.is-clickable:hover td { background: rgba(1,204,155,0.045); }
+.aed-org .cell-brand { font-weight: 500 !important; }
+.aed-org .cell-brand small, .aed-org .cell-loc small { display: block; font-weight: 400 !important; color: var(--ink-on-paper-soft); font-size: 0.85em; }
+.aed-org .status-pill { display: inline-flex; align-items: center; gap: 7px; font-family: var(--aed-mono) !important; font-size: 0.68rem !important; font-weight: 500 !important; text-transform: uppercase; letter-spacing: 0.06em; }
+.aed-org .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.aed-org .status-dot.ok { background: var(--aed-green); box-shadow: 0 0 0 3px rgba(1,204,155,0.18); }
+.aed-org .status-dot.soon, .aed-org .status-dot.expired { background: #B23A3A; }
+.aed-org .status-pill.ok { color: var(--aed-green-deep); }
+.aed-org .status-pill.soon, .aed-org .status-pill.expired { color: #B23A3A; }
+.aed-org .row-arrow { color: var(--ink-on-paper-soft); font-family: var(--aed-mono) !important; }
+
+.aed-org .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; padding-bottom: 18px; margin-bottom: 6px; border-bottom: 1px solid var(--hairline-light); }
+.aed-org .toolbar-field { display: flex; flex-direction: column; gap: 4px; }
+.aed-org .toolbar-field.grow { flex: 1; min-width: 200px; }
+.aed-org .toolbar-field label { font-family: var(--aed-mono) !important; font-size: 0.62rem !important; font-weight: 500 !important; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-on-paper-soft); }
+.aed-org .toolbar-field input, .aed-org .toolbar-field select { appearance: none; -webkit-appearance: none; background: transparent; border: none; border-bottom: 1px solid rgba(6,26,28,0.18); color: var(--ink-on-paper); font-size: 0.98rem !important; padding: 0.5rem 1.3rem 0.5rem 0; min-height: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2361726E' stroke-width='1.6' fill='none' fill-rule='evenodd' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.1rem center; }
+.aed-org .toolbar-field input { background-image: none; }
+.aed-org .toolbar-field input:focus, .aed-org .toolbar-field select:focus { border-bottom-color: var(--aed-green); border-bottom-width: 2px; outline: none; }
+
+/* Team table specifics */
+.aed-org .role-chip { font-family: var(--aed-mono) !important; font-size: 0.68rem !important; font-weight: 500 !important; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 9999px; }
+.aed-org .role-chip.admin { background: var(--forest); color: #FFFFFF; }
+.aed-org .role-chip.locmgr { background: var(--paper-deep); color: var(--ink-on-paper-soft); }
+
+/* Record view (asset dossier), reused */
+.aed-org .record-head { display: flex; justify-content: space-between; align-items: start; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+.aed-org .record-head .micro-tag { font-family: var(--aed-mono) !important; font-size: 0.66rem !important; font-weight: 500 !important; text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-on-paper-soft); margin-bottom: 6px; display: block; }
+.aed-org .record-head h1 { font-size: clamp(1.5rem, 2.6vw, 2.1rem) !important; font-weight: 300 !important; letter-spacing: -0.02em !important; color: var(--ink-on-paper) !important; }
+.aed-org .record-head .serienr { font-family: var(--aed-mono) !important; font-size: 0.9rem !important; color: var(--ink-on-paper-soft); margin-top: 4px; }
+.aed-org .record-head-actions { display: flex; gap: 10px; }
+.aed-org .status-banner { display: flex; align-items: center; gap: 16px; border-radius: 14px; padding: 18px 22px; margin-bottom: 24px; }
+.aed-org .status-banner.ok { background: var(--aed-green-soft); }
+.aed-org .status-banner.soon, .aed-org .status-banner.expired { background: #FFE7E7; border: 1px solid rgba(178,58,58,0.3); }
+.aed-org .status-banner-dot { width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0; }
+.aed-org .status-banner.ok .status-banner-dot { background: var(--aed-green); box-shadow: 0 0 0 5px rgba(1,204,155,0.2); }
+.aed-org .status-banner.soon .status-banner-dot, .aed-org .status-banner.expired .status-banner-dot { background: #B23A3A; }
+.aed-org .status-banner-title { font-size: 1.05rem !important; font-weight: 600 !important; color: var(--aed-green-deep); }
+.aed-org .status-banner.soon .status-banner-title, .aed-org .status-banner.expired .status-banner-title { color: #7A2626; }
+.aed-org .status-banner-sub { font-size: 0.87rem !important; color: var(--ink-on-paper-soft); margin-top: 2px; }
+.aed-org .record-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
+.aed-org .record-card { background: #FFFFFF; border: 1px solid var(--hairline-light); border-radius: 14px; padding: 22px 24px; margin-bottom: 24px; }
+.aed-org .record-card h3 { font-family: var(--aed-mono) !important; font-size: 0.68rem !important; font-weight: 500 !important; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-on-paper-soft); margin-bottom: 14px; }
+.aed-org .kv-table { width: 100%; border-collapse: collapse; }
+.aed-org .kv-table tr td { padding: 9px 0; border-bottom: 1px solid var(--hairline-light); font-size: 0.92rem !important; }
+.aed-org .kv-table tr:last-child td { border-bottom: none; }
+.aed-org .kv-table td:first-child { font-family: var(--aed-mono) !important; font-size: 0.7rem !important; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-on-paper-soft); width: 46%; }
+.aed-org .kv-table td:last-child { font-weight: 500 !important; text-align: right; }
+@media (max-width: 860px) { .aed-org .record-grid { grid-template-columns: 1fr; } }
+
+/* Modal (invite / add) */
+.aed-org .aed-modal-overlay { display: none; position: fixed; inset: 0; top: 0; left: 0; right: 0; bottom: 0; z-index: 500; background: rgba(2,9,10,0.6); align-items: center; justify-content: center; padding: 20px; }
+.aed-org .aed-modal-overlay.is-open { display: flex; }
+.aed-org .aed-modal { background: #FFFFFF; border-radius: 18px; width: 100%; max-width: 460px; padding: 30px 28px 26px; box-shadow: 0 30px 80px rgba(0,0,0,0.25); max-height: 88vh; overflow-y: auto; }
+.aed-org .aed-modal-top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px; }
+.aed-org .aed-modal h3 { font-size: 1.25rem !important; font-weight: 400 !important; color: var(--ink-on-paper) !important; }
+.aed-org .aed-modal-close { color: var(--ink-on-paper-soft); font-size: 1.3rem !important; line-height: 1 !important; padding: 4px; }
+.aed-org .aed-modal p.sub { color: var(--ink-on-paper-soft); font-size: 0.9rem !important; margin-bottom: 18px; }
+.aed-org .modal-field { margin-bottom: 16px; }
+.aed-org .modal-field label { font-family: var(--aed-mono) !important; font-size: 0.64rem !important; font-weight: 500 !important; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-on-paper-soft); display: block; margin-bottom: 6px; }
+.aed-org .modal-field input, .aed-org .modal-field select { width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(6,26,28,0.18); color: var(--ink-on-paper); font-size: 1rem !important; padding: 0.6rem 0; min-height: 42px; }
+.aed-org .modal-field input:focus, .aed-org .modal-field select:focus { border-bottom: 2px solid var(--aed-green); outline: none; }
+.aed-org .aed-modal .btn-pill-primary { width: 100%; margin-top: 6px; }
+
+.aed-org .scan-modal {
+  background: var(--deep-teal); border-radius: 18px; width: 100%; max-width: 380px; padding: 20px 20px 24px;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+}
+.aed-org .scan-modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.aed-org .scan-modal-title { color: #FFFFFF; font-size: 1.05rem !important; font-weight: 500 !important; }
+.aed-org .scan-viewfinder {
+  position: relative; width: 100%; aspect-ratio: 1 / 1; background: #000; border-radius: 14px; overflow: hidden;
+}
+.aed-org .scan-viewfinder video { width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
+.aed-org .scan-corners span {
+  position: absolute; width: 26px; height: 26px; border: 3px solid var(--aed-green);
+}
+.aed-org .scan-corners span:nth-child(1) { top: 14px; left: 14px; border-right: none; border-bottom: none; }
+.aed-org .scan-corners span:nth-child(2) { top: 14px; right: 14px; border-left: none; border-bottom: none; }
+.aed-org .scan-corners span:nth-child(3) { bottom: 14px; left: 14px; border-right: none; border-top: none; }
+.aed-org .scan-corners span:nth-child(4) { bottom: 14px; right: 14px; border-left: none; border-top: none; }
+.aed-org .scan-line {
+  position: absolute; left: 10%; right: 10%; height: 2px; background: var(--aed-green);
+  box-shadow: 0 0 8px rgba(1,204,155,0.8); top: 10%;
+  animation: aedOrgScanSweep 1.8s ease-in-out infinite;
+}
+@keyframes aedOrgScanSweep {
+  0% { top: 10%; }
+  50% { top: 88%; }
+  100% { top: 10%; }
+}
+.aed-org .scan-status { color: var(--shade-30); font-size: 0.88rem !important; text-align: center; margin: 14px 0 18px; }
+.aed-org .scan-examples-label { font-family: var(--aed-mono) !important; font-size: 0.66rem !important; text-transform: uppercase; letter-spacing: 0.1em; color: var(--shade-50); margin-bottom: 10px; text-align: center; }
+.aed-org .scan-examples-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.aed-org .try-chip {
+  font-family: var(--aed-mono) !important; font-size: 0.74rem !important; font-weight: 500 !important;
+  color: var(--shade-30); background: var(--dark-forest); border: 1px solid var(--dark-border); border-radius: 9999px; padding: 7px 13px;
+}
+.aed-org .try-chip:hover { border-color: var(--aed-green); color: var(--aed-green); }
+
+.aed-org .empty-note { color: var(--ink-on-paper-soft); font-size: 0.9rem !important; padding: 30px 0; }
+</style>
+</head>
+<body>
+
+<div class="aed-org" id="aed-org-root">
+
+  <div class="app-topbar">
+    <div class="app-topbar-inner">
+      <a href="#" class="aed-wordmark" onclick="showLocations();return false;">AED<span>.page</span></a>
+      <span class="org-crumb" id="org-name">Reddingsbrigade Nederland</span>
+      <div class="app-topbar-right">
+        <button class="btn-scan-qr" onclick="openScanModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+          Scan QR-code
+        </button>
+        <div class="role-demo">
+          <span class="tag">Demo: bekijk als</span>
+          <select id="role-select" onchange="switchUser(this.value)">
+            <option value="mark">Mark Jansen — Beheerder</option>
+            <option value="fatima">Fatima El Amrani — Locatiebeheerder</option>
+            <option value="james">James Carter — Locatiebeheerder</option>
+          </select>
+        </div>
+        <div class="user-chip">
+          <span class="user-avatar" id="user-avatar">MJ</span>
+          <span id="user-name">Mark Jansen</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sub-nav">
+    <div class="sub-nav-inner">
+      <button class="sub-nav-tab is-active" data-view="locations" onclick="switchNav(this)">Locaties</button>
+      <button class="sub-nav-tab" data-view="allassets" id="nav-allassets" onclick="switchNav(this)">Alle AEDs</button>
+      <button class="sub-nav-tab" data-view="team" id="nav-team" onclick="switchNav(this)">Team &amp; rechten</button>
+    </div>
+  </div>
+
+  <div class="app-body wrap">
+
+    <!-- LOCATIONS VIEW -->
+    <div class="view-panel is-active" data-view="locations" id="view-locations">
+      <div class="page-head">
+        <div>
+          <h1 id="loc-view-title">Locaties</h1>
+          <p class="sub" id="loc-view-sub">Alle locaties binnen jouw organisatie.</p>
+        </div>
+        <button class="btn-pill-primary" id="btn-add-location" onclick="openLocationModal()">+ Locatie toevoegen</button>
+      </div>
+      <div class="location-grid" id="location-grid"></div>
+    </div>
+
+    <!-- LOCATION DETAIL VIEW -->
+    <div class="view-panel" data-view="locationDetail" id="view-locationDetail">
+      <a href="#" class="back-link" onclick="showLocations();return false;">&larr; Terug naar locaties</a>
+      <div class="page-head">
+        <div>
+          <h1 id="ld-title">-</h1>
+          <p class="sub" id="ld-sub">-</p>
+        </div>
+        <button class="btn-pill-primary" onclick="openAddAssetModal()">+ AED toevoegen</button>
+      </div>
+      <div class="assets-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Merk &amp; model</th><th>Status</th><th>Volgende actie</th><th>Laatst gecontroleerd</th><th></th></tr></thead>
+          <tbody id="ld-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ALL ASSETS VIEW (admin only) -->
+    <div class="view-panel" data-view="allassets" id="view-allassets">
+      <div class="page-head">
+        <div><h1>Alle AEDs</h1><p class="sub">Organisatiebreed overzicht, alle locaties.</p></div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi-card"><span class="kpi-num" id="kpi-total">-</span><span class="kpi-label">Totaal AEDs</span></div>
+        <div class="kpi-card"><span class="kpi-num" id="kpi-ok">-</span><span class="kpi-label">Compliant</span></div>
+        <div class="kpi-card"><span class="kpi-num" id="kpi-soon">-</span><span class="kpi-label">Actie binnenkort</span></div>
+        <div class="kpi-card"><span class="kpi-num" id="kpi-expired">-</span><span class="kpi-label">Actie vereist</span></div>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar-field grow"><label for="aa-search">Zoeken</label><input type="text" id="aa-search" placeholder="Locatie of merk..." oninput="renderAllAssets()"></div>
+        <div class="toolbar-field">
+          <label for="aa-location">Locatie</label>
+          <select id="aa-location" onchange="renderAllAssets()"><option value="">Alle locaties</option></select>
+        </div>
+        <div class="toolbar-field">
+          <label for="aa-status">Status</label>
+          <select id="aa-status" onchange="renderAllAssets()">
+            <option value="">Alle statussen</option>
+            <option value="ok">Compliant</option>
+            <option value="soon">Actie binnenkort</option>
+            <option value="expired">Actie vereist</option>
+          </select>
+        </div>
+      </div>
+      <div class="assets-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Merk &amp; model</th><th>Locatie</th><th>Status</th><th>Volgende actie</th><th>Laatst gecontroleerd</th><th></th></tr></thead>
+          <tbody id="aa-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TEAM VIEW (admin only) -->
+    <div class="view-panel" data-view="team" id="view-team">
+      <div class="page-head">
+        <div><h1>Team &amp; rechten</h1><p class="sub">Wie heeft toegang, en tot welke locaties.</p></div>
+        <button class="btn-pill-primary" onclick="openInviteModal()">+ Teamlid uitnodigen</button>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>Naam</th><th>E-mail</th><th>Rol</th><th>Toegang tot locaties</th><th></th></tr></thead>
+        <tbody id="team-table-body"></tbody>
+      </table>
+    </div>
+
+    <!-- ASSET DETAIL VIEW -->
+    <div class="view-panel" data-view="assetDetail" id="view-assetDetail">
+      <a href="#" class="back-link" id="asset-back-link" onclick="goBackFromAsset();return false;">&larr; Terug</a>
+      <div class="record-head">
+        <div>
+          <span class="micro-tag">Asset-dossier</span>
+          <h1 id="r-title">-</h1>
+          <div class="serienr" id="r-serial">-</div>
+        </div>
+        <div class="record-head-actions">
+          <button class="btn-pill-ghost" onclick="markChecked()">Markeer als gecontroleerd vandaag</button>
+          <button class="btn-pill-primary">Bewerken</button>
+        </div>
+      </div>
+      <div class="status-banner" id="r-status-banner">
+        <div class="status-banner-dot"></div>
+        <div><div class="status-banner-title" id="r-status-title">-</div><div class="status-banner-sub" id="r-status-sub">-</div></div>
+      </div>
+      <div class="record-grid">
+        <div class="record-card">
+          <h3>Algemene informatie</h3>
+          <table class="kv-table">
+            <tr><td>Merk</td><td id="r-merk">-</td></tr>
+            <tr><td>Model</td><td id="r-model">-</td></tr>
+            <tr><td>Geregistreerd sinds</td><td id="r-sinds">-</td></tr>
+            <tr><td>Pads geldig tot</td><td id="r-pads">-</td></tr>
+            <tr><td>Batterij geldig tot</td><td id="r-batterij">-</td></tr>
+          </table>
+        </div>
+        <div class="record-card">
+          <h3>Locatie</h3>
+          <table class="kv-table">
+            <tr><td>Locatie</td><td id="r-locatienaam">-</td></tr>
+            <tr><td>Type</td><td id="r-loctype">-</td></tr>
+            <tr><td>Kenmerken</td><td id="r-adres">-</td></tr>
+            <tr><td>Locatiebeheerder</td><td id="r-locmgr">-</td></tr>
+          </table>
+        </div>
+      </div>
+      <button class="btn-text-danger">AED verwijderen uit register</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="aed-org">
+  <div class="aed-modal-overlay" id="asset-modal-overlay" onclick="if(event.target===this)closeAddAssetModal()">
+    <div class="aed-modal">
+      <div class="aed-modal-top"><h3>AED toevoegen</h3><button class="aed-modal-close" onclick="closeAddAssetModal()">&times;</button></div>
+      <p class="sub">Wordt toegevoegd aan: <strong id="am-location-label">-</strong></p>
+      <div class="modal-field"><label>Merk</label><select id="am-merk"><option>Philips</option><option>ZOLL</option><option>Physio-Control</option><option>Defibtech</option><option>Schiller</option><option>HeartSine</option></select></div>
+      <div class="modal-field"><label>Model</label><input type="text" id="am-model" placeholder="Bijv. HeartStart FRx"></div>
+      <div class="modal-field"><label>Serienummer</label><input type="text" id="am-serial" placeholder="Bijv. PH-FRX-88213NL"></div>
+      <button class="btn-pill-primary" onclick="closeAddAssetModal()">AED opslaan</button>
+    </div>
+  </div>
+
+  <div class="aed-modal-overlay" id="location-modal-overlay" onclick="if(event.target===this)closeLocationModal()">
+    <div class="aed-modal">
+      <div class="aed-modal-top"><h3>Locatie toevoegen</h3><button class="aed-modal-close" onclick="closeLocationModal()">&times;</button></div>
+      <p class="sub">Alleen beheerders kunnen nieuwe locaties toevoegen.</p>
+      <div class="modal-field">
+        <label>Type locatie</label>
+        <select id="al-type" onchange="updateLocationTypeFields()">
+          <option value="gebouw">Gebouw</option>
+          <option value="voertuig">Voertuig</option>
+          <option value="vaartuig">Vaartuig</option>
+          <option value="vliegtuig">Vliegtuig</option>
+        </select>
+      </div>
+      <div class="modal-field"><label>Naam locatie</label><input type="text" id="al-naam" placeholder="Bijv. Reddingspost Rotterdam"></div>
+
+      <div id="al-fields-gebouw" class="al-type-fields">
+        <div class="modal-field"><label>Adres</label><input type="text" id="al-adres" placeholder="Straat en huisnummer"></div>
+        <div class="modal-row">
+          <div class="modal-field"><label>Plaats</label><input type="text" id="al-plaats" placeholder="Bijv. Rotterdam"></div>
+          <div class="modal-field"><label>Land</label><input type="text" id="al-land" placeholder="Bijv. Nederland"></div>
+        </div>
+      </div>
+      <div id="al-fields-voertuig" class="al-type-fields" style="display:none">
+        <div class="modal-field"><label>Kenteken</label><input type="text" id="al-kenteken" placeholder="Bijv. 12-ABC-3"></div>
+        <div class="modal-row">
+          <div class="modal-field"><label>Voertuigtype</label><input type="text" id="al-voertuigtype" placeholder="Bijv. Reddingswagen"></div>
+          <div class="modal-field"><label>Standplaats</label><input type="text" id="al-standplaats" placeholder="Bijv. Rotterdam"></div>
+        </div>
+      </div>
+      <div id="al-fields-vaartuig" class="al-type-fields" style="display:none">
+        <div class="modal-field"><label>Naam vaartuig</label><input type="text" id="al-vaartuignaam" placeholder="Bijv. Zeearend"></div>
+        <div class="modal-row">
+          <div class="modal-field"><label>Registratienummer</label><input type="text" id="al-registratienr-v" placeholder="Bijv. NL-RB-014"></div>
+          <div class="modal-field"><label>Thuishaven</label><input type="text" id="al-thuishaven" placeholder="Bijv. Den Helder"></div>
+        </div>
+      </div>
+      <div id="al-fields-vliegtuig" class="al-type-fields" style="display:none">
+        <div class="modal-field"><label>Registratienummer</label><input type="text" id="al-registratienr-l" placeholder="Bijv. PH-RHC"></div>
+        <div class="modal-row">
+          <div class="modal-field"><label>Vliegtuigtype</label><input type="text" id="al-vliegtuigtype" placeholder="Bijv. AW139"></div>
+          <div class="modal-field"><label>Thuisbasis</label><input type="text" id="al-thuisbasis" placeholder="Bijv. Vliegbasis Woensdrecht"></div>
+        </div>
+      </div>
+
+      <div class="modal-field"><label>Toegewezen locatiebeheerder</label><select id="al-manager"><option value="">Nog niet toewijzen</option><option>Fatima El Amrani</option><option>James Carter</option><option>Priya Shah</option></select></div>
+      <button class="btn-pill-primary" onclick="closeLocationModal()">Locatie opslaan</button>
+    </div>
+  </div>
+
+  <div class="aed-modal-overlay" id="invite-modal-overlay" onclick="if(event.target===this)closeInviteModal()">
+    <div class="aed-modal">
+      <div class="aed-modal-top"><h3>Teamlid uitnodigen</h3><button class="aed-modal-close" onclick="closeInviteModal()">&times;</button></div>
+      <p class="sub">Locatiebeheerders zien alleen de locatie(s) die je hier toewijst.</p>
+      <div class="modal-field"><label>E-mailadres</label><input type="email" id="ai-email" placeholder="naam@sportcentrumjansen.nl"></div>
+      <div class="modal-field"><label>Rol</label><select id="ai-rol"><option>Locatiebeheerder</option><option>Beheerder</option></select></div>
+      <div class="modal-field"><label>Toegang tot locatie(s)</label><select id="ai-locatie"></select></div>
+      <button class="btn-pill-primary" onclick="closeInviteModal()">Uitnodiging versturen</button>
+    </div>
+  </div>
+
+  <div class="aed-modal-overlay" id="scan-modal-overlay" onclick="if(event.target===this)closeScanModal()">
+    <div class="scan-modal">
+      <div class="scan-modal-top">
+        <span class="scan-modal-title">AED scannen</span>
+        <button class="aed-modal-close" onclick="closeScanModal()" style="color:#fff" aria-label="Sluiten">&times;</button>
+      </div>
+      <div class="scan-viewfinder">
+        <video id="scan-video" autoplay playsinline muted></video>
+        <div class="scan-corners"><span></span><span></span><span></span><span></span></div>
+        <div class="scan-line" id="scan-line"></div>
+      </div>
+      <p class="scan-status" id="scan-status">Richt de camera op de QR-code op de AED...</p>
+      <div class="scan-examples">
+        <p class="scan-examples-label">Demo: simuleer een scan</p>
+        <div class="scan-examples-list">
+          <button type="button" class="try-chip" onclick="simulateScan('7f3a1c2e-91b4-4d6a-8e2f-11a2b3c4d5e6')">Reddingspost A'dam Centrum</button>
+          <button type="button" class="try-chip" onclick="simulateScan('2b9d4e11-6a3c-4f0a-9c1d-8e7f6a5b4c3d')">Reddingsvoertuig Manchester</button>
+          <button type="button" class="try-chip" onclick="simulateScan('b2c3d4e5-f6a7-4890-9b0c-2d3e4f5a6b7c')">Helikopter H-07</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var ORG = { name: 'Reddingsbrigade Nederland' };
+
+  var LOCATION_TYPE_LABEL = { gebouw: 'Gebouw', voertuig: 'Voertuig', vaartuig: 'Vaartuig', vliegtuig: 'Vliegtuig' };
+  var LOCATION_TYPE_ICON = { gebouw: '\uD83C\uDFE2', voertuig: '\uD83D\uDE90', vaartuig: '\uD83D\uDEA4', vliegtuig: '\uD83D\uDE81' };
+
+  var LOCATIONS = [
+    { id: 'loc-ams-centrum', type: 'gebouw', naam: 'Reddingspost Amsterdam Centrum', adres: 'Kerkstraat 12', plaats: 'Amsterdam', land: 'Nederland', beheerder: 'Fatima El Amrani' },
+    { id: 'loc-ams-zuid', type: 'gebouw', naam: 'Reddingspost Amsterdam Zuid', adres: 'Beethovenstraat 45', plaats: 'Amsterdam', land: 'Nederland', beheerder: 'Fatima El Amrani' },
+    { id: 'loc-manchester', type: 'voertuig', naam: 'Reddingsvoertuig Manchester', kenteken: 'BD19 RES', voertuigtype: 'Ambulance-supportvoertuig', standplaats: 'Manchester, UK', beheerder: 'James Carter' },
+    { id: 'loc-eindhoven', type: 'gebouw', naam: 'Reddingspost Eindhoven', adres: 'Industrieweg 4', plaats: 'Eindhoven', land: 'Nederland', beheerder: null },
+    { id: 'loc-bristol', type: 'vaartuig', naam: 'Reddingsboot "Bristol Wave"', vaartuignaam: 'Bristol Wave', registratienr: 'UK-RB-221', thuishaven: 'Bristol, UK', beheerder: 'Priya Shah' },
+    { id: 'loc-groningen', type: 'gebouw', naam: 'Reddingspost Groningen', adres: 'Voorstraat 88', plaats: 'Groningen', land: 'Nederland', beheerder: 'Fatima El Amrani' },
+    { id: 'loc-alkmaar', type: 'voertuig', naam: 'Reddingsvoertuig Alkmaar', kenteken: '12-RBA-3', voertuigtype: 'Reddingswagen', standplaats: 'Alkmaar, Nederland', beheerder: null },
+    { id: 'loc-denhelder', type: 'vaartuig', naam: 'Reddingsboot "Zeearend"', vaartuignaam: 'Zeearend', registratienr: 'NL-RB-014', thuishaven: 'Den Helder, Nederland', beheerder: null },
+    { id: 'loc-woensdrecht', type: 'vliegtuig', naam: 'Reddingshelikopter H-07', registratienr: 'PH-RHC', vliegtuigtype: 'AW139', thuisbasis: 'Vliegbasis Woensdrecht, Nederland', beheerder: 'Fatima El Amrani' }
+  ];
+
+  var AEDS = [
+    { id: '7f3a1c2e-91b4-4d6a-8e2f-11a2b3c4d5e6', locationId: 'loc-ams-centrum', serial: 'PH-FRX-88213NL', merk: 'Philips', model: 'HeartStart FRx', status: 'ok', pads: '03-2028', batterij: '11-2027', sinds: 'maart 2024', gecontroleerd: '3 dagen geleden' },
+    { id: 'c3d4e5f6-a7b8-4901-8c2d-3e4f5a6b7c8d', locationId: 'loc-ams-zuid', serial: 'PH-HS1-19934NL', merk: 'Philips', model: 'HeartStart HS1', status: 'ok', pads: '10-2027', batterij: '10-2027', sinds: 'mei 2024', gecontroleerd: '1 week geleden' },
+    { id: '2b9d4e11-6a3c-4f0a-9c1d-8e7f6a5b4c3d', locationId: 'loc-manchester', serial: 'ZL-A3-55021UK', merk: 'ZOLL', model: 'AED 3', status: 'ok', pads: '06-2028', batterij: '06-2028', sinds: 'januari 2025', gecontroleerd: '4 dagen geleden' },
+    { id: 'ab12cd34-ef56-4789-a012-b3c4d5e6f7a8', locationId: 'loc-eindhoven', serial: 'DF-VW-30044NL', merk: 'Defibtech', model: 'Lifeline VIEW', status: 'expired', pads: '05-2025', batterij: '05-2025', sinds: 'februari 2021', gecontroleerd: '14 maanden geleden' },
+    { id: 'd4e5f6a7-b8c9-4012-9def-1a2b3c4d5e6f', locationId: 'loc-bristol', serial: 'PC-CR2-77410UK', merk: 'Physio-Control', model: 'LIFEPAK CR2', status: 'soon', pads: '09-2026', batterij: '02-2027', sinds: 'juli 2023', gecontroleerd: '4 maanden geleden' },
+    { id: 'e1f2a3b4-c5d6-4789-8e9f-0a1b2c3d4e5f', locationId: 'loc-groningen', serial: 'PH-HS1-44120NL', merk: 'Philips', model: 'HeartStart HS1', status: 'ok', pads: '08-2027', batterij: '08-2027', sinds: 'juni 2024', gecontroleerd: '6 dagen geleden' },
+    { id: 'f6a7b8c9-d0e1-4234-9f0a-1b2c3d4e5f6a', locationId: 'loc-alkmaar', serial: 'SC-FE-91002NL', merk: 'Schiller', model: 'FRED easy', status: 'ok', pads: '01-2028', batterij: '01-2028', sinds: 'mei 2024', gecontroleerd: '5 dagen geleden' },
+    { id: 'a1b2c3d4-e5f6-4789-8a9b-1c2d3e4f5a6b', locationId: 'loc-denhelder', serial: 'HS-PAD-77012NL', merk: 'HeartSine', model: 'samaritan PAD 350P', status: 'soon', pads: '10-2026', batterij: '03-2027', sinds: 'augustus 2023', gecontroleerd: '3 maanden geleden' },
+    { id: 'b2c3d4e5-f6a7-4890-9b0c-2d3e4f5a6b7c', locationId: 'loc-woensdrecht', serial: 'ZL-A3-90211NL', merk: 'ZOLL', model: 'AED 3', status: 'ok', pads: '02-2029', batterij: '02-2029', sinds: 'januari 2025', gecontroleerd: '2 dagen geleden' }
+  ];
+
+  var USERS = {
+    mark:   { naam: 'Mark Jansen', initials: 'MJ', email: 'mark@reddingsbrigade.nl', rol: 'Beheerder', locaties: null },
+    fatima: { naam: 'Fatima El Amrani', initials: 'FE', email: 'fatima@reddingsbrigade.nl', rol: 'Locatiebeheerder', locaties: ['loc-ams-centrum', 'loc-ams-zuid', 'loc-groningen', 'loc-woensdrecht'] },
+    james:  { naam: 'James Carter', initials: 'JC', email: 'james@reddingsbrigade.nl', rol: 'Locatiebeheerder', locaties: ['loc-manchester'] }
+  };
+  var TEAM_TABLE = [
+    { naam: 'Mark Jansen', email: 'mark@reddingsbrigade.nl', rol: 'Beheerder', locaties: 'Alle locaties' },
+    { naam: 'Fatima El Amrani', email: 'fatima@reddingsbrigade.nl', rol: 'Locatiebeheerder', locaties: 'Amsterdam Centrum, Amsterdam Zuid, Groningen, Helikopter H-07' },
+    { naam: 'James Carter', email: 'james@reddingsbrigade.nl', rol: 'Locatiebeheerder', locaties: 'Reddingsvoertuig Manchester' },
+    { naam: 'Priya Shah', email: 'priya@reddingsbrigade.nl', rol: 'Locatiebeheerder', locaties: 'Reddingsboot Bristol Wave' }
+  ];
+
+  var STATUS_COPY = {
+    ok: { title: 'Compliant', sub: 'Pads en batterij zijn geldig. Gegevens zijn recent bevestigd.' },
+    soon: { title: 'Actie binnenkort nodig', sub: 'Pads of batterij lopen binnen enkele maanden af.' },
+    expired: { title: 'Actie vereist', sub: 'Pads of batterij zijn verlopen, of gegevens zijn lang niet bevestigd.' }
+  };
+  var STATUS_LABEL = { ok: 'Compliant', soon: 'Binnenkort', expired: 'Vereist' };
+
+  var currentUser = USERS.mark;
+  var lastListView = 'locations'; // waar de asset-detail naar terugkeert
+  var currentLocationId = null;
+
+  function eachNode(list, fn) { for (var i = 0; i < list.length; i++) { fn(list[i]); } }
+
+  function statusMarkup(status) { return '<span class="status-pill ' + status + '"><span class="status-dot ' + status + '"></span>' + STATUS_LABEL[status] + '</span>'; }
+  function nextAction(a) {
+    if (a.status === 'expired') return 'Pads/batterij vervangen';
+    if (a.status === 'soon') return 'Pads/batterij binnenkort vervangen';
+    return 'Volgende check ' + a.pads;
+  }
+  function locationById(id) { return LOCATIONS.filter(function(l){ return l.id === id; })[0]; }
+  function assetsForLocation(id) { return AEDS.filter(function(a){ return a.locationId === id; }); }
+
+  function locationSubtitle(loc) {
+    if (loc.type === 'gebouw') return loc.adres + ', ' + loc.plaats + ', ' + loc.land;
+    if (loc.type === 'voertuig') return 'Kenteken ' + loc.kenteken + ' \u00b7 ' + loc.voertuigtype + ' \u00b7 Standplaats ' + loc.standplaats;
+    if (loc.type === 'vaartuig') return loc.vaartuignaam + ' \u00b7 ' + loc.registratienr + ' \u00b7 Thuishaven ' + loc.thuishaven;
+    if (loc.type === 'vliegtuig') return loc.registratienr + ' \u00b7 ' + loc.vliegtuigtype + ' \u00b7 Thuisbasis ' + loc.thuisbasis;
+    return '';
+  }
+  function locationTypeBadge(loc) {
+    return '<span class="type-badge" title="' + LOCATION_TYPE_LABEL[loc.type] + '">' + LOCATION_TYPE_ICON[loc.type] + ' ' + LOCATION_TYPE_LABEL[loc.type] + '</span>';
+  }
+  function accessibleLocations() {
+    if (currentUser.rol === 'Beheerder') return LOCATIONS;
+    return LOCATIONS.filter(function(l) { return currentUser.locaties.indexOf(l.id) !== -1; });
+  }
+  function locStatusSummary(locId) {
+    var assets = assetsForLocation(locId);
+    var attention = assets.filter(function(a){ return a.status !== 'ok'; });
+    return attention.length === 0
+      ? '<span class="status-badge ok">' + assets.length + ' compliant</span>'
+      : '<span class="status-badge attention">' + attention.length + ' actie nodig</span>';
+  }
+
+  /* ---------- NAV / ROLE ---------- */
+  window.switchUser = function(key) {
+    currentUser = USERS[key];
+    document.getElementById('user-avatar').textContent = currentUser.initials;
+    document.getElementById('user-name').textContent = currentUser.naam;
+    var isAdmin = currentUser.rol === 'Beheerder';
+    document.getElementById('nav-allassets').classList.toggle('is-hidden', !isAdmin);
+    document.getElementById('nav-team').classList.toggle('is-hidden', !isAdmin);
+    document.getElementById('btn-add-location').style.display = isAdmin ? 'inline-flex' : 'none';
+    populateLocationSelects();
+    showLocations();
+  };
+
+  window.switchNav = function(btn) {
+    eachNode(document.querySelectorAll('.aed-org .sub-nav-tab'), function(t){ t.classList.remove('is-active'); });
+    btn.classList.add('is-active');
+    var view = btn.dataset.view;
+    if (view === 'locations') showLocations();
+    if (view === 'allassets') showAllAssets();
+    if (view === 'team') showTeam();
+  };
+
+  function activateView(name) {
+    eachNode(document.querySelectorAll('.aed-org .view-panel'), function(p){ p.classList.remove('is-active'); });
+    document.querySelector('.aed-org .view-panel[data-view="' + name + '"]').classList.add('is-active');
+  }
+  function setSubNavActive(view) {
+    eachNode(document.querySelectorAll('.aed-org .sub-nav-tab'), function(t){ t.classList.toggle('is-active', t.dataset.view === view); });
+  }
+
+  /* ---------- LOCATIONS VIEW ---------- */
+  window.showLocations = function() {
+    lastListView = 'locations';
+    setSubNavActive('locations');
+    var locs = accessibleLocations();
+    var single = currentUser.rol !== 'Beheerder' && locs.length === 1;
+    if (single) { showLocationDetail(locs[0].id); return; }
+
+    document.getElementById('loc-view-title').textContent = currentUser.rol === 'Beheerder' ? 'Locaties' : 'Mijn locaties';
+    document.getElementById('loc-view-sub').textContent = currentUser.rol === 'Beheerder'
+      ? 'Alle locaties binnen ' + ORG.name + '.'
+      : 'Locaties waar jij toegang toe hebt.';
+
+    var grid = document.getElementById('location-grid');
+    grid.innerHTML = '';
+    locs.forEach(function(loc) {
+      var count = assetsForLocation(loc.id).length;
+      var card = document.createElement('div');
+      card.className = 'location-card';
+      card.onclick = function() { showLocationDetail(loc.id); };
+      card.innerHTML =
+        '<div class="location-card-top"><h3>' + locationTypeBadge(loc) + ' ' + loc.naam + '</h3>' + locStatusSummary(loc.id) + '</div>' +
+        '<div class="loc-addr">' + locationSubtitle(loc) + '</div>' +
+        '<div class="location-card-foot">' +
+          '<span class="loc-manager' + (loc.beheerder ? '' : ' unassigned') + '">' + (loc.beheerder ? loc.beheerder : 'Geen beheerder toegewezen') + '</span>' +
+          '<span class="loc-count">' + count + ' AED' + (count === 1 ? '' : 's') + '</span>' +
+        '</div>';
+      grid.appendChild(card);
+    });
+    activateView('locations');
+  };
+
+  window.showLocationDetail = function(locId, push) {
+    currentLocationId = locId;
+    lastListView = 'locationDetail';
+    var loc = locationById(locId);
+    document.getElementById('ld-title').textContent = loc.naam;
+    document.getElementById('ld-sub').textContent = locationSubtitle(loc) + (loc.beheerder ? ' — beheerd door ' + loc.beheerder : ' — geen locatiebeheerder toegewezen');
+    var tbody = document.getElementById('ld-table-body');
+    tbody.innerHTML = '';
+    assetsForLocation(locId).forEach(function(a) {
+      var tr = document.createElement('tr');
+      tr.className = 'is-clickable';
+      tr.onclick = function() { showAssetDetail(a); };
+      tr.innerHTML =
+        '<td class="cell-brand">' + a.merk + '<small>' + a.model + '</small></td>' +
+        '<td>' + statusMarkup(a.status) + '</td>' +
+        '<td>' + nextAction(a) + '</td>' +
+        '<td>' + a.gecontroleerd + '</td>' +
+        '<td class="row-arrow">&rarr;</td>';
+      tbody.appendChild(tr);
+    });
+    if (assetsForLocation(locId).length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-note">Nog geen AEDs geregistreerd op deze locatie.</td></tr>';
+    }
+    activateView('locationDetail');
+    if (push !== false) history.pushState({ loc: locId }, '', '/locatie/' + locId);
+  };
+
+  /* ---------- ALL ASSETS VIEW (admin) ---------- */
+  window.showAllAssets = function() {
+    lastListView = 'allassets';
+    setSubNavActive('allassets');
+    renderAllAssets();
+    activateView('allassets');
+  };
+  window.renderAllAssets = function() {
+    var q = document.getElementById('aa-search').value.toLowerCase().trim();
+    var locFilter = document.getElementById('aa-location').value;
+    var statusFilter = document.getElementById('aa-status').value;
+    var filtered = AEDS.filter(function(a) {
+      var loc = locationById(a.locationId);
+      if (locFilter && a.locationId !== locFilter) return false;
+      if (statusFilter && a.status !== statusFilter) return false;
+      if (q && a.merk.toLowerCase().indexOf(q) === -1 && loc.naam.toLowerCase().indexOf(q) === -1 && loc.plaats.toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    document.getElementById('kpi-total').textContent = AEDS.length;
+    document.getElementById('kpi-ok').textContent = AEDS.filter(function(a){return a.status==='ok';}).length;
+    document.getElementById('kpi-soon').textContent = AEDS.filter(function(a){return a.status==='soon';}).length;
+    document.getElementById('kpi-expired').textContent = AEDS.filter(function(a){return a.status==='expired';}).length;
+
+    var tbody = document.getElementById('aa-table-body');
+    tbody.innerHTML = '';
+    filtered.forEach(function(a) {
+      var loc = locationById(a.locationId);
+      var tr = document.createElement('tr');
+      tr.className = 'is-clickable';
+      tr.onclick = function() { showAssetDetail(a); };
+      tr.innerHTML =
+        '<td class="cell-brand">' + a.merk + '<small>' + a.model + '</small></td>' +
+        '<td class="cell-loc">' + loc.naam + '<small>' + loc.plaats + '</small></td>' +
+        '<td>' + statusMarkup(a.status) + '</td>' +
+        '<td>' + nextAction(a) + '</td>' +
+        '<td>' + a.gecontroleerd + '</td>' +
+        '<td class="row-arrow">&rarr;</td>';
+      tbody.appendChild(tr);
+    });
+  };
+
+  /* ---------- TEAM VIEW (admin) ---------- */
+  window.showTeam = function() {
+    lastListView = 'team';
+    setSubNavActive('team');
+    var tbody = document.getElementById('team-table-body');
+    tbody.innerHTML = '';
+    TEAM_TABLE.forEach(function(u) {
+      var tr = document.createElement('tr');
+      var chipClass = u.rol === 'Beheerder' ? 'admin' : 'locmgr';
+      tr.innerHTML =
+        '<td class="cell-brand">' + u.naam + '</td>' +
+        '<td>' + u.email + '</td>' +
+        '<td><span class="role-chip ' + chipClass + '">' + u.rol + '</span></td>' +
+        '<td>' + u.locaties + '</td>' +
+        '<td><a href="#" class="link-mono" onclick="return false;">Bewerken</a></td>';
+      tbody.appendChild(tr);
+    });
+    activateView('team');
+  };
+
+  /* ---------- ASSET DETAIL ---------- */
+  function renderAssetDetail(a) {
+    var loc = locationById(a.locationId);
+    document.getElementById('r-title').textContent = a.merk + ' ' + a.model;
+    document.getElementById('r-serial').textContent = 'Serienummer: ' + a.serial;
+    document.getElementById('r-merk').textContent = a.merk;
+    document.getElementById('r-model').textContent = a.model;
+    document.getElementById('r-sinds').textContent = a.sinds;
+    document.getElementById('r-pads').textContent = a.pads;
+    document.getElementById('r-batterij').textContent = a.batterij;
+    document.getElementById('r-locatienaam').textContent = loc.naam;
+    document.getElementById('r-loctype').innerHTML = locationTypeBadge(loc);
+    document.getElementById('r-adres').textContent = locationSubtitle(loc);
+    document.getElementById('r-locmgr').textContent = loc.beheerder || 'Geen locatiebeheerder toegewezen';
+
+    var banner = document.getElementById('r-status-banner');
+    banner.className = 'status-banner ' + a.status;
+    document.getElementById('r-status-title').textContent = STATUS_COPY[a.status].title;
+    document.getElementById('r-status-sub').textContent = STATUS_COPY[a.status].sub;
+
+    document.getElementById('asset-back-link').textContent =
+      lastListView === 'allassets' ? '← Terug naar alle AEDs' : '← Terug naar ' + loc.naam;
+  }
+  window.showAssetDetail = function(a, push) {
+    renderAssetDetail(a);
+    activateView('assetDetail');
+    if (push !== false) history.pushState({ id: a.id }, '', '/id/' + a.id);
+  };
+  window.goBackFromAsset = function() {
+    if (lastListView === 'allassets') { showAllAssets(); }
+    else if (currentLocationId) { showLocationDetail(currentLocationId); }
+    else { showLocations(); }
+  };
+  window.markChecked = function() {
+    alert('Bevestigd: gegevens zijn vandaag gecontroleerd. De volgende periodieke reminder wordt automatisch doorgeschoven.');
+  };
+
+  /* ---------- MODALS ---------- */
+  window.openAddAssetModal = function() {
+    var loc = locationById(currentLocationId);
+    document.getElementById('am-location-label').textContent = loc ? loc.naam : '-';
+    document.getElementById('asset-modal-overlay').classList.add('is-open');
+  };
+  window.closeAddAssetModal = function() { document.getElementById('asset-modal-overlay').classList.remove('is-open'); };
+  window.openLocationModal = function() { document.getElementById('location-modal-overlay').classList.add('is-open'); updateLocationTypeFields(); };
+  window.closeLocationModal = function() { document.getElementById('location-modal-overlay').classList.remove('is-open'); };
+  window.updateLocationTypeFields = function() {
+    var type = document.getElementById('al-type').value;
+    eachNode(document.querySelectorAll('.al-type-fields'), function(el) { el.style.display = 'none'; });
+    var target = document.getElementById('al-fields-' + type);
+    if (target) target.style.display = 'block';
+  };
+  window.openInviteModal = function() { document.getElementById('invite-modal-overlay').classList.add('is-open'); };
+  window.closeInviteModal = function() { document.getElementById('invite-modal-overlay').classList.remove('is-open'); };
+
+  var scanStream = null;
+  var scanAutoTimer = null;
+
+  window.openScanModal = function() {
+    document.getElementById('scan-modal-overlay').classList.add('is-open');
+    document.getElementById('scan-status').textContent = 'Richt de camera op de QR-code op de AED...';
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function(stream) {
+        scanStream = stream;
+        var video = document.getElementById('scan-video');
+        video.srcObject = stream;
+      }).catch(function() { /* geen camera beschikbaar: viewfinder blijft zichtbaar zonder live beeld */ });
+    }
+    scanAutoTimer = setTimeout(function() {
+      simulateScan('7f3a1c2e-91b4-4d6a-8e2f-11a2b3c4d5e6');
+    }, 3500);
+  };
+
+  window.closeScanModal = function() {
+    document.getElementById('scan-modal-overlay').classList.remove('is-open');
+    if (scanStream) { scanStream.getTracks().forEach(function(t) { t.stop(); }); scanStream = null; }
+    if (scanAutoTimer) { clearTimeout(scanAutoTimer); scanAutoTimer = null; }
+  };
+
+  window.simulateScan = function(assetId) {
+    if (scanAutoTimer) { clearTimeout(scanAutoTimer); scanAutoTimer = null; }
+    document.getElementById('scan-status').textContent = 'Herkend, dossier openen...';
+    setTimeout(function() {
+      closeScanModal();
+      var asset = AEDS.filter(function(a) { return a.id === assetId; })[0];
+      if (asset) {
+        var loc = locationById(asset.locationId);
+        currentLocationId = loc.id;
+        lastListView = 'locationDetail';
+        showAssetDetail(asset);
+      }
+    }, 500);
+  };
+
+  function populateLocationSelects() {
+    var aaSelect = document.getElementById('aa-location');
+    var aiSelect = document.getElementById('ai-locatie');
+    aaSelect.innerHTML = '<option value="">Alle locaties</option>';
+    aiSelect.innerHTML = '';
+    LOCATIONS.forEach(function(l) {
+      var o1 = document.createElement('option'); o1.value = l.id; o1.textContent = l.naam; aaSelect.appendChild(o1);
+      var o2 = document.createElement('option'); o2.value = l.id; o2.textContent = l.naam; aiSelect.appendChild(o2);
+    });
+  }
+
+  /* ---------- deep link / popstate ---------- */
+  window.addEventListener('popstate', function() {
+    var idMatch = location.pathname.match(/\/id\/([a-z0-9-]+)/i);
+    var locMatch = location.pathname.match(/\/locatie\/([a-z0-9-]+)/i);
+    if (idMatch) {
+      var a = AEDS.filter(function(x){ return x.id === idMatch[1]; })[0];
+      if (a) { renderAssetDetail(a); activateView('assetDetail'); return; }
+    }
+    if (locMatch) { showLocationDetail(locMatch[1], false); return; }
+    showLocations();
+  });
+
+  populateLocationSelects();
+  switchUser('mark');
+})();
+</script>
+
+</body>
+</html>

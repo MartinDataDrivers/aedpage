@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mijn AEDs — AED.page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   AED.PAGE — "Mijn AEDs" compliance / asset-management dashboard v1
+   Primaire usecase: ingelogde AED-beheerder beheert eigen AEDs,
+   krijgt reminders, houdt compliance-status bij. Model: Asset Panda
+   (asset listing + asset record), niet een publieke zoekmachine.
+   Elk asset heeft alsnog een vaste /id/{uuid} record-URL.
+   ============================================================ */
+
+.aed-dash {
+  --aed-green:        #01CC9B;
+  --aed-green-bright: #1FE2B0;
+  --aed-green-soft:   #C8F5E5;
+  --aed-green-deep:   #002E22;
+  --void:        #000000;
+  --deep-teal:   #02090A;
+  --dark-forest: #061A1C;
+  --forest:      #102620;
+  --dark-border: #1E2C31;
+  --paper:             #FAF7F0;
+  --paper-deep:        #F1ECE0;
+  --cream:             #F5F1E8;
+  --ink-on-paper:      #061A1C;
+  --ink-on-paper-soft: rgba(6, 26, 28, 0.65);
+  --hairline-light:    #EAF2EF;
+  --shade-30: #D4D4D8;
+  --shade-40: #B8B8BC;
+  --shade-50: #A1A1AA;
+  --shade-60: #71717A;
+  --error-red: #FFB4B4;
+  --aed-display: 'Outfit', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --aed-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, 'Courier New', monospace;
+}
+
+/* INBOUND PROTECTION */
+.aed-dash, .aed-dash *, .aed-dash *::before, .aed-dash *::after {
+  box-sizing: border-box !important;
+  font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif !important;
+  font-style: normal !important;
+  margin: 0; padding: 0;
+}
+.aed-dash {
+  font-size: 16px !important; line-height: 1.55 !important;
+  background: var(--paper); color: var(--ink-on-paper);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip; min-height: 100vh;
+}
+.aed-dash span, .aed-dash a, .aed-dash p, .aed-dash div, .aed-dash li, .aed-dash label {
+  font-size: inherit !important; line-height: inherit !important;
+}
+.aed-dash .mono, .aed-dash .label, .aed-dash .eyebrow, .aed-dash .micro {
+  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, 'Courier New', monospace !important;
+}
+.aed-dash a, .aed-dash a:link, .aed-dash a:visited { color: inherit !important; text-decoration: none !important; }
+.aed-dash button, .aed-dash select, .aed-dash input {
+  font-family: inherit !important; font-size: inherit !important;
+}
+.aed-dash button { background: none; border: none; cursor: pointer; }
+.aed-dash button:focus-visible, .aed-dash a:focus-visible, .aed-dash input:focus-visible, .aed-dash select:focus-visible {
+  outline: 2px solid var(--aed-green); outline-offset: 2px;
+}
+.aed-dash .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(1rem, 3vw, 2.5rem); }
+
+/* App topbar (dark, always) */
+.aed-dash .app-topbar {
+  position: sticky; top: 0; z-index: 200;
+  background: var(--deep-teal); border-bottom: 1px solid var(--dark-border);
+}
+.aed-dash .app-topbar-inner {
+  max-width: 1180px; margin: 0 auto; padding: 0.85rem clamp(1rem, 3vw, 2.5rem);
+  display: flex; align-items: center; gap: 20px;
+}
+.aed-dash .aed-wordmark { font-size: 1.2rem !important; font-weight: 700 !important; color: #FFFFFF; letter-spacing: -0.02em; cursor: pointer; }
+.aed-dash .aed-wordmark span { color: var(--aed-green); }
+.aed-dash .app-crumb {
+  font-family: var(--aed-mono) !important; font-size: 0.75rem !important; font-weight: 500 !important;
+  color: var(--shade-50); text-transform: uppercase; letter-spacing: 0.08em;
+  padding-left: 16px; border-left: 1px solid var(--dark-border);
+}
+.aed-dash .app-topbar-right { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.aed-dash .topbar-link {
+  font-family: var(--aed-mono) !important; font-size: 0.72rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--shade-40);
+}
+.aed-dash .topbar-link:hover { color: var(--aed-green); }
+.aed-dash .user-chip {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--dark-forest); border: 1px solid var(--dark-border); border-radius: 9999px;
+  padding: 6px 14px 6px 6px;
+}
+.aed-dash .user-avatar {
+  width: 26px; height: 26px; border-radius: 50%; background: var(--aed-green-soft); color: var(--aed-green-deep);
+  display: flex; align-items: center; justify-content: center; font-size: 0.7rem !important; font-weight: 700 !important;
+}
+.aed-dash .user-chip span { font-size: 0.82rem !important; color: #FFFFFF; font-weight: 500 !important; }
+@media (max-width: 640px) { .aed-dash .app-crumb { display: none; } }
+
+/* Buttons */
+.aed-dash .btn-pill-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--ink-on-paper); color: #FFFFFF;
+  font-size: 0.92rem !important; font-weight: 600 !important; line-height: 1 !important;
+  padding: 0.75rem 1.3rem; border-radius: 9999px; transition: background .18s;
+}
+.aed-dash .btn-pill-primary:hover { background: var(--aed-green-deep); }
+.aed-dash .btn-pill-aloe {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--aed-green-soft); color: var(--aed-green-deep);
+  font-size: 0.88rem !important; font-weight: 600 !important; padding: 0.7rem 1.2rem; border-radius: 9999px;
+}
+.aed-dash .btn-pill-aloe:hover { background: var(--aed-green); color: #FFFFFF; }
+.aed-dash .btn-pill-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: transparent; color: var(--ink-on-paper); border: 1.5px solid rgba(6,26,28,0.2);
+  font-size: 0.88rem !important; font-weight: 600 !important; padding: 0.68rem 1.2rem; border-radius: 9999px;
+}
+.aed-dash .btn-pill-ghost:hover { border-color: var(--ink-on-paper); }
+.aed-dash .btn-text-danger {
+  font-family: var(--aed-mono) !important; font-size: 0.75rem !important; font-weight: 600 !important;
+  text-transform: uppercase; letter-spacing: 0.06em; color: #B23A3A; border-bottom: 1px solid transparent;
+}
+.aed-dash .btn-text-danger:hover { border-bottom-color: #B23A3A; }
+
+.aed-dash .eyebrow-line {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--aed-mono) !important; font-size: 0.7rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-on-paper-soft); margin-bottom: 6px;
+}
+.aed-dash .pulse-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--aed-green);
+  box-shadow: 0 0 0 4px rgba(1,204,155,0.15); animation: aedDashPulseDot 2s ease-in-out infinite; flex-shrink: 0;
+}
+@keyframes aedDashPulseDot {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(1,204,155,0.15); }
+  50% { box-shadow: 0 0 0 8px rgba(1,204,155,0.05); }
+}
+
+/* ============================================================
+   LIST VIEW: dashboard
+   ============================================================ */
+.aed-dash .app-body { padding: clamp(1.8rem, 4vw, 2.8rem) 0 clamp(3rem, 6vw, 4rem); }
+.aed-dash .page-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+.aed-dash .page-head h1 {
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem) !important; font-weight: 300 !important; letter-spacing: -0.02em !important;
+  color: var(--ink-on-paper) !important;
+}
+.aed-dash .page-head .sub { color: var(--ink-on-paper-soft); font-size: 0.95rem !important; margin-top: 4px; }
+
+.aed-dash .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.aed-dash .kpi-card { background: #FFFFFF; border: 1px solid var(--hairline-light); border-radius: 14px; padding: 18px 20px; }
+.aed-dash .kpi-card.accent-ok { border-color: rgba(1,204,155,0.35); }
+.aed-dash .kpi-card.accent-warn { border-color: rgba(178,58,58,0.3); }
+.aed-dash .kpi-num { font-family: var(--aed-mono) !important; font-size: 1.9rem !important; font-weight: 500 !important; display: block; color: var(--ink-on-paper); }
+.aed-dash .kpi-label { font-family: var(--aed-mono) !important; font-size: 0.68rem !important; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-on-paper-soft); }
+@media (max-width: 860px) { .aed-dash .kpi-row { grid-template-columns: 1fr 1fr; } }
+
+.aed-dash .alert-banner {
+  display: flex; align-items: start; gap: 14px;
+  background: #FFF1EC; border: 1px solid rgba(178,58,58,0.25); border-radius: 14px;
+  padding: 16px 20px; margin-bottom: 28px;
+}
+.aed-dash .alert-banner .dot { width: 10px; height: 10px; border-radius: 50%; background: #B23A3A; margin-top: 5px; flex-shrink: 0; }
+.aed-dash .alert-banner strong { display: block; font-size: 0.95rem !important; font-weight: 600 !important; color: #7A2626; margin-bottom: 4px; }
+.aed-dash .alert-banner ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.aed-dash .alert-banner a { font-size: 0.88rem !important; color: #7A2626; border-bottom: 1px solid rgba(122,38,38,0.3); }
+.aed-dash .alert-banner a:hover { border-bottom-color: #7A2626; }
+
+.aed-dash .toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px;
+  padding-bottom: 18px; margin-bottom: 6px; border-bottom: 1px solid var(--hairline-light);
+}
+.aed-dash .toolbar-field { display: flex; flex-direction: column; gap: 4px; }
+.aed-dash .toolbar-field.grow { flex: 1; min-width: 200px; }
+.aed-dash .toolbar-field label {
+  font-family: var(--aed-mono) !important; font-size: 0.62rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-on-paper-soft);
+}
+.aed-dash .toolbar-field input, .aed-dash .toolbar-field select {
+  appearance: none; -webkit-appearance: none; background: transparent;
+  border: none; border-bottom: 1px solid rgba(6,26,28,0.18); color: var(--ink-on-paper);
+  font-size: 0.98rem !important; padding: 0.5rem 1.3rem 0.5rem 0; min-height: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2361726E' stroke-width='1.6' fill='none' fill-rule='evenodd' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.1rem center;
+}
+.aed-dash .toolbar-field input { background-image: none; }
+.aed-dash .toolbar-field input:focus, .aed-dash .toolbar-field select:focus { border-bottom-color: var(--aed-green); border-bottom-width: 2px; outline: none; }
+.aed-dash .toolbar-spacer { flex: 1; }
+
+.aed-dash .assets-table-wrap { overflow-x: auto; margin-top: 18px; }
+.aed-dash table.assets-table { width: 100%; border-collapse: collapse; }
+.aed-dash table.assets-table th {
+  text-align: left; font-family: var(--aed-mono) !important; font-size: 0.64rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-on-paper-soft);
+  padding: 0 14px 10px 0; border-bottom: 1px solid var(--hairline-light); white-space: nowrap;
+}
+.aed-dash table.assets-table td { padding: 15px 14px 15px 0; border-bottom: 1px solid var(--hairline-light); font-size: 0.94rem !important; vertical-align: middle; }
+.aed-dash table.assets-table tr { cursor: pointer; }
+.aed-dash table.assets-table tr:hover td { background: rgba(1,204,155,0.045); }
+.aed-dash .cell-brand { font-weight: 500 !important; }
+.aed-dash .cell-brand small { display: block; font-weight: 400 !important; color: var(--ink-on-paper-soft); font-size: 0.85em; }
+.aed-dash .cell-loc small { display: block; color: var(--ink-on-paper-soft); font-size: 0.85em; }
+.aed-dash .status-pill { display: inline-flex; align-items: center; gap: 7px; font-family: var(--aed-mono) !important; font-size: 0.68rem !important; font-weight: 500 !important; text-transform: uppercase; letter-spacing: 0.06em; }
+.aed-dash .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.aed-dash .status-dot.ok { background: var(--aed-green); box-shadow: 0 0 0 3px rgba(1,204,155,0.18); }
+.aed-dash .status-dot.soon, .aed-dash .status-dot.expired { background: #B23A3A; }
+.aed-dash .status-pill.ok { color: var(--aed-green-deep); }
+.aed-dash .status-pill.soon, .aed-dash .status-pill.expired { color: #B23A3A; }
+.aed-dash .row-arrow { color: var(--ink-on-paper-soft); font-family: var(--aed-mono) !important; }
+
+.aed-dash .assets-cards { display: none; flex-direction: column; gap: 12px; margin-top: 18px; }
+.aed-dash .asset-card { background: #FFFFFF; border: 1px solid var(--hairline-light); border-radius: 14px; padding: 16px 18px; cursor: pointer; }
+.aed-dash .asset-card-top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px; gap: 10px; }
+.aed-dash .asset-card-loc { color: var(--ink-on-paper-soft); font-size: 0.88rem !important; margin-bottom: 8px; }
+@media (max-width: 760px) {
+  .aed-dash .assets-table-wrap { display: none; }
+  .aed-dash .assets-cards { display: flex; }
+}
+
+/* ============================================================
+   DETAIL / RECORD VIEW
+   ============================================================ */
+.aed-dash .record-view { display: none; }
+.aed-dash.is-detail .list-view { display: none; }
+.aed-dash.is-detail .record-view { display: block; }
+
+.aed-dash .back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--aed-mono) !important; font-size: 0.75rem !important; font-weight: 600 !important;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-on-paper-soft); margin-bottom: 22px;
+}
+.aed-dash .back-link:hover { color: var(--aed-green-deep); }
+
+.aed-dash .record-head { display: flex; justify-content: space-between; align-items: start; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+.aed-dash .record-head .micro-tag {
+  font-family: var(--aed-mono) !important; font-size: 0.66rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-on-paper-soft); margin-bottom: 6px; display: block;
+}
+.aed-dash .record-head h1 { font-size: clamp(1.5rem, 2.6vw, 2.1rem) !important; font-weight: 300 !important; letter-spacing: -0.02em !important; color: var(--ink-on-paper) !important; }
+.aed-dash .record-head .serienr { font-family: var(--aed-mono) !important; font-size: 0.9rem !important; color: var(--ink-on-paper-soft); margin-top: 4px; }
+.aed-dash .record-head-actions { display: flex; gap: 10px; }
+
+.aed-dash .status-banner { display: flex; align-items: center; gap: 16px; border-radius: 14px; padding: 18px 22px; margin-bottom: 24px; }
+.aed-dash .status-banner.ok { background: var(--aed-green-soft); }
+.aed-dash .status-banner.soon, .aed-dash .status-banner.expired { background: #FFE7E7; border: 1px solid rgba(178,58,58,0.3); }
+.aed-dash .status-banner-dot { width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0; }
+.aed-dash .status-banner.ok .status-banner-dot { background: var(--aed-green); box-shadow: 0 0 0 5px rgba(1,204,155,0.2); }
+.aed-dash .status-banner.soon .status-banner-dot, .aed-dash .status-banner.expired .status-banner-dot { background: #B23A3A; }
+.aed-dash .status-banner-title { font-size: 1.05rem !important; font-weight: 600 !important; color: var(--aed-green-deep); }
+.aed-dash .status-banner.soon .status-banner-title, .aed-dash .status-banner.expired .status-banner-title { color: #7A2626; }
+.aed-dash .status-banner-sub { font-size: 0.87rem !important; color: var(--ink-on-paper-soft); margin-top: 2px; }
+.aed-dash .status-banner-cta { margin-left: auto; }
+
+.aed-dash .record-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--hairline-light); margin-bottom: 24px; flex-wrap: wrap; }
+.aed-dash .record-tab {
+  font-family: var(--aed-mono) !important; font-size: 0.72rem !important; font-weight: 600 !important;
+  text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-on-paper-soft);
+  padding: 10px 4px; margin-right: 22px; border-bottom: 2px solid transparent;
+}
+.aed-dash .record-tab.is-active { color: var(--ink-on-paper); border-bottom-color: var(--aed-green); }
+.aed-dash .tab-panel { display: none; }
+.aed-dash .tab-panel.is-active { display: block; }
+
+.aed-dash .record-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
+.aed-dash .record-card { background: #FFFFFF; border: 1px solid var(--hairline-light); border-radius: 14px; padding: 22px 24px; margin-bottom: 24px; }
+.aed-dash .record-card h3 { font-family: var(--aed-mono) !important; font-size: 0.68rem !important; font-weight: 500 !important; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-on-paper-soft); margin-bottom: 14px; }
+.aed-dash .kv-table { width: 100%; border-collapse: collapse; }
+.aed-dash .kv-table tr td { padding: 9px 0; border-bottom: 1px solid var(--hairline-light); font-size: 0.92rem !important; }
+.aed-dash .kv-table tr:last-child td { border-bottom: none; }
+.aed-dash .kv-table td:first-child { font-family: var(--aed-mono) !important; font-size: 0.7rem !important; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-on-paper-soft); width: 46%; }
+.aed-dash .kv-table td:last-child { font-weight: 500 !important; text-align: right; }
+@media (max-width: 860px) { .aed-dash .record-grid { grid-template-columns: 1fr; } }
+
+.aed-dash .doc-list { list-style: none; display: flex; flex-direction: column; }
+.aed-dash .doc-list li { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--hairline-light); font-size: 0.92rem !important; }
+.aed-dash .doc-list li:last-child { border-bottom: none; }
+.aed-dash .doc-name { display: flex; align-items: center; gap: 10px; }
+.aed-dash .doc-icon { width: 30px; height: 30px; border-radius: 8px; background: var(--paper-deep); display: flex; align-items: center; justify-content: center; font-size: 0.7rem !important; font-family: var(--aed-mono) !important; color: var(--ink-on-paper-soft); flex-shrink: 0; }
+.aed-dash .doc-meta { color: var(--ink-on-paper-soft); font-size: 0.82rem !important; }
+.aed-dash .doc-download { font-family: var(--aed-mono) !important; font-size: 0.72rem !important; font-weight: 600 !important; text-transform: uppercase; color: var(--aed-green-deep); }
+
+.aed-dash .log-list { list-style: none; display: flex; flex-direction: column; }
+.aed-dash .log-list li { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--hairline-light); }
+.aed-dash .log-list li:last-child { border-bottom: none; }
+.aed-dash .log-date { font-family: var(--aed-mono) !important; font-size: 0.75rem !important; color: var(--ink-on-paper-soft); white-space: nowrap; width: 110px; flex-shrink: 0; }
+.aed-dash .log-body strong { font-weight: 600 !important; }
+.aed-dash .log-body .who { color: var(--ink-on-paper-soft); font-size: 0.86rem !important; }
+
+/* ============================================================
+   MODAL: AED toevoegen
+   ============================================================ */
+.aed-dash .aed-modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 500; background: rgba(2,9,10,0.6);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.aed-dash .aed-modal-overlay.is-open { display: flex; }
+.aed-dash .aed-modal {
+  background: #FFFFFF; border-radius: 18px; width: 100%; max-width: 480px; padding: 30px 28px 26px;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.25); max-height: 88vh; overflow-y: auto;
+}
+.aed-dash .aed-modal-top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px; }
+.aed-dash .aed-modal h3 { font-size: 1.3rem !important; font-weight: 400 !important; color: var(--ink-on-paper) !important; }
+.aed-dash .aed-modal-close { color: var(--ink-on-paper-soft); font-size: 1.3rem !important; line-height: 1 !important; padding: 4px; }
+.aed-dash .aed-modal-close:hover { color: var(--ink-on-paper); }
+.aed-dash .aed-modal p.sub { color: var(--ink-on-paper-soft); font-size: 0.9rem !important; margin-bottom: 20px; }
+.aed-dash .modal-field { margin-bottom: 16px; }
+.aed-dash .modal-field label {
+  font-family: var(--aed-mono) !important; font-size: 0.64rem !important; font-weight: 500 !important;
+  text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-on-paper-soft); display: block; margin-bottom: 6px;
+}
+.aed-dash .modal-field input, .aed-dash .modal-field select {
+  width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(6,26,28,0.18);
+  color: var(--ink-on-paper); font-size: 1rem !important; padding: 0.6rem 0; min-height: 42px;
+}
+.aed-dash .modal-field input:focus, .aed-dash .modal-field select:focus { border-bottom: 2px solid var(--aed-green); outline: none; }
+.aed-dash .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.aed-dash .aed-modal .btn-pill-primary { width: 100%; margin-top: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aed-dash .pulse-dot { animation: none !important; }
+  .aed-dash * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="aed-dash" id="aed-dash-root">
+
+  <div class="app-topbar">
+    <div class="app-topbar-inner">
+      <a href="#" class="aed-wordmark" onclick="goList();return false;">AED<span>.page</span></a>
+      <span class="app-crumb">Mijn AEDs</span>
+      <div class="app-topbar-right">
+        <a href="#" class="topbar-link">Check een AED (publiek)</a>
+        <div class="user-chip">
+          <span class="user-avatar">SJ</span>
+          <span>Sportcentrum Jansen</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST VIEW -->
+  <div class="list-view">
+    <div class="app-body wrap">
+      <div class="page-head">
+        <div>
+          <h1>Mijn AEDs</h1>
+          <p class="sub">Overzicht van jouw geregistreerde AEDs en hun compliance-status.</p>
+        </div>
+        <button class="btn-pill-primary" onclick="openAddModal()">+ AED toevoegen</button>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card"><span class="kpi-num">6</span><span class="kpi-label">Totaal AEDs</span></div>
+        <div class="kpi-card accent-ok"><span class="kpi-num">4</span><span class="kpi-label">Compliant</span></div>
+        <div class="kpi-card accent-warn"><span class="kpi-num">1</span><span class="kpi-label">Actie binnenkort</span></div>
+        <div class="kpi-card accent-warn"><span class="kpi-num">1</span><span class="kpi-label">Actie vereist</span></div>
+      </div>
+
+      <div class="alert-banner" id="alert-banner">
+        <div class="dot"></div>
+        <div>
+          <strong>2 AEDs hebben aandacht nodig</strong>
+          <ul id="alert-list"></ul>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-field">
+          <label for="q-serial">Snel opzoeken (serienummer)</label>
+          <input type="text" id="q-serial" placeholder="Bijv. PH-FRX-88213NL" onkeydown="if(event.key==='Enter')quickJump()">
+        </div>
+        <div class="toolbar-field grow">
+          <label for="q-search">Zoeken</label>
+          <input type="text" id="q-search" placeholder="Locatie of merk..." oninput="renderList()">
+        </div>
+        <div class="toolbar-field">
+          <label for="q-status">Status</label>
+          <select id="q-status" onchange="renderList()">
+            <option value="">Alle statussen</option>
+            <option value="ok">Compliant</option>
+            <option value="soon">Actie binnenkort</option>
+            <option value="expired">Actie vereist</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="assets-table-wrap">
+        <table class="assets-table">
+          <thead>
+            <tr><th>Merk &amp; model</th><th>Locatie</th><th>Status</th><th>Volgende actie</th><th>Laatst gecontroleerd</th><th></th></tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <div class="assets-cards" id="card-list"></div>
+    </div>
+  </div>
+
+  <!-- RECORD VIEW -->
+  <div class="record-view">
+    <div class="app-body wrap">
+      <a href="#" class="back-link" onclick="goList();return false;">&larr; Terug naar Mijn AEDs</a>
+
+      <div class="record-head">
+        <div>
+          <span class="micro-tag">Asset-dossier</span>
+          <h1 id="r-title">-</h1>
+          <div class="serienr" id="r-serial">-</div>
+        </div>
+        <div class="record-head-actions">
+          <button class="btn-pill-ghost" onclick="markChecked()">Markeer als gecontroleerd vandaag</button>
+          <button class="btn-pill-primary">Bewerken</button>
+        </div>
+      </div>
+
+      <div class="status-banner" id="r-status-banner">
+        <div class="status-banner-dot"></div>
+        <div>
+          <div class="status-banner-title" id="r-status-title">-</div>
+          <div class="status-banner-sub" id="r-status-sub">-</div>
+        </div>
+      </div>
+
+      <div class="record-tabs">
+        <button class="record-tab is-active" data-tab="algemeen" onclick="switchTab(this)">Algemeen</button>
+        <button class="record-tab" data-tab="documenten" onclick="switchTab(this)">Documenten</button>
+        <button class="record-tab" data-tab="geschiedenis" onclick="switchTab(this)">Wijzigingsgeschiedenis</button>
+      </div>
+
+      <div class="tab-panel is-active" data-panel="algemeen">
+        <div class="record-grid">
+          <div class="record-card">
+            <h3>Algemene informatie</h3>
+            <table class="kv-table">
+              <tr><td>Merk</td><td id="r-merk">-</td></tr>
+              <tr><td>Model</td><td id="r-model">-</td></tr>
+              <tr><td>Locatietype</td><td id="r-type">-</td></tr>
+              <tr><td>Geregistreerd sinds</td><td id="r-sinds">-</td></tr>
+              <tr><td>Pads geldig tot</td><td id="r-pads">-</td></tr>
+              <tr><td>Batterij geldig tot</td><td id="r-batterij">-</td></tr>
+            </table>
+          </div>
+          <div class="record-card">
+            <h3>Locatie</h3>
+            <table class="kv-table">
+              <tr><td>Adres</td><td id="r-adres">-</td></tr>
+              <tr><td>Plaats</td><td id="r-plaats">-</td></tr>
+              <tr><td>Land</td><td id="r-land">-</td></tr>
+              <tr><td>Dealer</td><td id="r-dealer">-</td></tr>
+            </table>
+          </div>
+        </div>
+        <button class="btn-text-danger">AED verwijderen uit register</button>
+      </div>
+
+      <div class="tab-panel" data-panel="documenten">
+        <div class="record-card">
+          <h3>Bijlagen</h3>
+          <ul class="doc-list">
+            <li>
+              <div class="doc-name"><span class="doc-icon">PDF</span><div><div>Aankoopbon.pdf</div><div class="doc-meta">Geupload maart 2024</div></div></div>
+              <a href="#" class="doc-download" onclick="return false;">Bekijk</a>
+            </li>
+            <li>
+              <div class="doc-name"><span class="doc-icon">PDF</span><div><div>Onderhoudscertificaat-2026.pdf</div><div class="doc-meta">Geupload 2 maanden geleden</div></div></div>
+              <a href="#" class="doc-download" onclick="return false;">Bekijk</a>
+            </li>
+          </ul>
+          <div style="margin-top:16px"><button class="btn-pill-ghost">+ Bestand toevoegen</button></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="geschiedenis">
+        <div class="record-card">
+          <h3>Wijzigingsgeschiedenis</h3>
+          <ul class="log-list" id="r-log"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ADD AED MODAL -->
+<div class="aed-dash">
+  <div class="aed-modal-overlay" id="add-modal-overlay" onclick="if(event.target===this)closeAddModal()">
+    <div class="aed-modal">
+      <div class="aed-modal-top">
+        <h3>AED toevoegen</h3>
+        <button class="aed-modal-close" onclick="closeAddModal()" aria-label="Sluiten">&times;</button>
+      </div>
+      <p class="sub">Serienummer en merk vormen samen de unieke identifier.</p>
+      <div class="modal-row">
+        <div class="modal-field">
+          <label for="am-merk">Merk</label>
+          <select id="am-merk">
+            <option>Philips</option><option>ZOLL</option><option>Physio-Control</option>
+            <option>Defibtech</option><option>Schiller</option><option>HeartSine</option>
+          </select>
+        </div>
+        <div class="modal-field">
+          <label for="am-model">Model</label>
+          <input type="text" id="am-model" placeholder="Bijv. HeartStart FRx">
+        </div>
+      </div>
+      <div class="modal-field">
+        <label for="am-serial">Serienummer</label>
+        <input type="text" id="am-serial" placeholder="Bijv. PH-FRX-88213NL">
+      </div>
+      <div class="modal-field">
+        <label for="am-adres">Adres</label>
+        <input type="text" id="am-adres" placeholder="Straat en huisnummer">
+      </div>
+      <div class="modal-row">
+        <div class="modal-field">
+          <label for="am-plaats">Plaats</label>
+          <input type="text" id="am-plaats" placeholder="Bijv. Utrecht">
+        </div>
+        <div class="modal-field">
+          <label for="am-type">Locatietype</label>
+          <select id="am-type">
+            <option>Sportschool</option><option>Kantoor</option><option>Bedrijf</option>
+            <option>Zorginstelling</option><option>Openbare ruimte</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-pill-primary" onclick="closeAddModal()">AED opslaan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var AEDS = [
+    { id: '7f3a1c2e-91b4-4d6a-8e2f-11a2b3c4d5e6', serial: 'PH-FRX-88213NL', merk: 'Philips', model: 'HeartStart FRx',
+      adres: 'Kerkstraat 12', plaats: 'Amsterdam', land: 'Nederland', type: 'Sportschool',
+      status: 'ok', pads: '03-2028', batterij: '11-2027', sinds: 'maart 2024', gecontroleerd: '3 dagen geleden', dealer: 'Pulse4all',
+      log: [ { d: '3 dagen geleden', w: 'Jij', a: 'Bevestigd dat gegevens nog kloppen' }, { d: '3 maanden geleden', w: 'Jij', a: 'Adres bijgewerkt' } ] },
+    { id: '2b9d4e11-6a3c-4f0a-9c1d-8e7f6a5b4c3d', serial: 'ZL-A3-55021UK', merk: 'ZOLL', model: 'AED 3',
+      adres: '14 Market Street', plaats: 'Manchester', land: 'UK', type: 'Kantoor',
+      status: 'ok', pads: '06-2028', batterij: '06-2028', sinds: 'januari 2025', gecontroleerd: '4 dagen geleden', dealer: '-',
+      log: [ { d: '4 dagen geleden', w: 'Jij', a: 'AED geregistreerd' } ] },
+    { id: 'ab12cd34-ef56-4789-a012-b3c4d5e6f7a8', serial: 'DF-VW-30044NL', merk: 'Defibtech', model: 'Lifeline VIEW',
+      adres: 'Industrieweg 4', plaats: 'Eindhoven', land: 'Nederland', type: 'Bedrijf',
+      status: 'expired', pads: '05-2025', batterij: '05-2025', sinds: 'februari 2021', gecontroleerd: '14 maanden geleden', dealer: '-',
+      log: [ { d: '14 maanden geleden', w: 'Jij', a: 'Laatst bevestigd' }, { d: '2 jaar geleden', w: 'Jij', a: 'AED geregistreerd' } ] },
+    { id: 'd4e5f6a7-b8c9-4012-9def-1a2b3c4d5e6f', serial: 'PC-CR2-77410UK', merk: 'Physio-Control', model: 'LIFEPAK CR2',
+      adres: '9 Park Row', plaats: 'Bristol', land: 'UK', type: 'Openbare ruimte',
+      status: 'soon', pads: '09-2026', batterij: '02-2027', sinds: 'juli 2023', gecontroleerd: '4 maanden geleden', dealer: 'Pulse4all',
+      log: [ { d: '4 maanden geleden', w: 'Jij', a: 'Bevestigd dat gegevens nog kloppen' } ] },
+    { id: 'e1f2a3b4-c5d6-4789-8e9f-0a1b2c3d4e5f', serial: 'PH-HS1-44120NL', merk: 'Philips', model: 'HeartStart HS1',
+      adres: 'Voorstraat 88', plaats: 'Groningen', land: 'Nederland', type: 'Sportschool',
+      status: 'ok', pads: '08-2027', batterij: '08-2027', sinds: 'juni 2024', gecontroleerd: '6 dagen geleden', dealer: '-',
+      log: [ { d: '6 dagen geleden', w: 'Jij', a: 'Bevestigd dat gegevens nog kloppen' } ] },
+    { id: 'f6a7b8c9-d0e1-4234-9f0a-1b2c3d4e5f6a', serial: 'SC-FE-91002NL', merk: 'Schiller', model: 'FRED easy',
+      adres: 'Stationsplein 3', plaats: 'Maastricht', land: 'Nederland', type: 'Sportschool',
+      status: 'ok', pads: '01-2028', batterij: '01-2028', sinds: 'mei 2024', gecontroleerd: '5 dagen geleden', dealer: '-',
+      log: [ { d: '5 dagen geleden', w: 'Jij', a: 'AED geregistreerd' } ] }
+  ];
+
+  var STATUS_COPY = {
+    ok: { title: 'Compliant', sub: 'Pads en batterij zijn geldig. Gegevens zijn recent bevestigd.' },
+    soon: { title: 'Actie binnenkort nodig', sub: 'Pads of batterij lopen binnen enkele maanden af.' },
+    expired: { title: 'Actie vereist', sub: 'Pads of batterij zijn verlopen, of gegevens zijn lang niet bevestigd.' }
+  };
+  var STATUS_TABLE_LABEL = { ok: 'Compliant', soon: 'Binnenkort', expired: 'Vereist' };
+
+  function normalize(input) { return input.toUpperCase().replace(/[\s\-]/g, ''); }
+
+  function statusMarkup(status) {
+    return '<span class="status-pill ' + status + '"><span class="status-dot ' + status + '"></span>' + STATUS_TABLE_LABEL[status] + '</span>';
+  }
+
+  function nextAction(a) {
+    if (a.status === 'expired') return 'Pads/batterij vervangen';
+    if (a.status === 'soon') return 'Pads/batterij binnenkort vervangen';
+    return 'Volgende check ' + a.pads;
+  }
+
+  window.renderList = function() {
+    var q = document.getElementById('q-search').value.toLowerCase().trim();
+    var status = document.getElementById('q-status').value;
+    var filtered = AEDS.filter(function(a) {
+      if (status && a.status !== status) return false;
+      if (q && a.plaats.toLowerCase().indexOf(q) === -1 && a.merk.toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+
+    var tbody = document.getElementById('table-body');
+    var cardList = document.getElementById('card-list');
+    tbody.innerHTML = ''; cardList.innerHTML = '';
+
+    filtered.forEach(function(a) {
+      var tr = document.createElement('tr');
+      tr.onclick = function() { showRecord(a); };
+      tr.innerHTML =
+        '<td class="cell-brand">' + a.merk + '<small>' + a.model + '</small></td>' +
+        '<td class="cell-loc">' + a.plaats + '<small>' + a.type + '</small></td>' +
+        '<td>' + statusMarkup(a.status) + '</td>' +
+        '<td>' + nextAction(a) + '</td>' +
+        '<td>' + a.gecontroleerd + '</td>' +
+        '<td class="row-arrow">&rarr;</td>';
+      tbody.appendChild(tr);
+
+      var card = document.createElement('div');
+      card.className = 'asset-card';
+      card.onclick = function() { showRecord(a); };
+      card.innerHTML =
+        '<div class="asset-card-top"><strong>' + a.merk + ' ' + a.model + '</strong>' + statusMarkup(a.status) + '</div>' +
+        '<div class="asset-card-loc">' + a.plaats + ', ' + a.land + '</div>' +
+        '<div style="font-size:0.82rem;color:var(--ink-on-paper-soft)">' + nextAction(a) + '</div>';
+      cardList.appendChild(card);
+    });
+
+    var attention = AEDS.filter(function(a) { return a.status !== 'ok'; });
+    var alertBanner = document.getElementById('alert-banner');
+    var alertList = document.getElementById('alert-list');
+    if (attention.length === 0) {
+      alertBanner.style.display = 'none';
+    } else {
+      alertBanner.style.display = 'flex';
+      alertBanner.querySelector('strong').textContent = attention.length + ' AED' + (attention.length > 1 ? 's hebben' : ' heeft') + ' aandacht nodig';
+      alertList.innerHTML = '';
+      attention.forEach(function(a) {
+        var li = document.createElement('li');
+        li.innerHTML = '<a href="#" onclick="event.preventDefault();showRecordById(\'' + a.id + '\')">' + a.merk + ' ' + a.model + ', ' + a.plaats + ': ' + nextAction(a) + '</a>';
+        alertList.appendChild(li);
+      });
+    }
+  };
+
+  function renderRecord(a) {
+    document.getElementById('r-title').textContent = a.merk + ' ' + a.model;
+    document.getElementById('r-serial').textContent = 'Serienummer: ' + a.serial;
+    document.getElementById('r-merk').textContent = a.merk;
+    document.getElementById('r-model').textContent = a.model;
+    document.getElementById('r-type').textContent = a.type;
+    document.getElementById('r-sinds').textContent = a.sinds;
+    document.getElementById('r-pads').textContent = a.pads;
+    document.getElementById('r-batterij').textContent = a.batterij;
+    document.getElementById('r-adres').textContent = a.adres;
+    document.getElementById('r-plaats').textContent = a.plaats;
+    document.getElementById('r-land').textContent = a.land;
+    document.getElementById('r-dealer').textContent = a.dealer && a.dealer !== '-' ? a.dealer : 'Geen dealer gekoppeld';
+
+    var banner = document.getElementById('r-status-banner');
+    banner.className = 'status-banner ' + a.status;
+    document.getElementById('r-status-title').textContent = STATUS_COPY[a.status].title;
+    document.getElementById('r-status-sub').textContent = STATUS_COPY[a.status].sub;
+
+    var logEl = document.getElementById('r-log');
+    logEl.innerHTML = '';
+    a.log.forEach(function(entry) {
+      var li = document.createElement('li');
+      li.innerHTML = '<div class="log-date">' + entry.d + '</div><div class="log-body"><strong>' + entry.a + '</strong><div class="who">door ' + entry.w + '</div></div>';
+      logEl.appendChild(li);
+    });
+  }
+
+  window.showRecord = function(a, push) {
+    renderRecord(a);
+    document.getElementById('aed-dash-root').classList.add('is-detail');
+    if (push !== false) history.pushState({ id: a.id }, '', '/id/' + a.id);
+    window.scrollTo({ top: 0 });
+  };
+
+  window.showRecordById = function(id) {
+    var found = AEDS.filter(function(a) { return a.id === id; })[0];
+    if (found) showRecord(found);
+  };
+
+  window.goList = function() {
+    document.getElementById('aed-dash-root').classList.remove('is-detail');
+    history.pushState({}, '', '/');
+    window.scrollTo({ top: 0 });
+  };
+
+  window.quickJump = function() {
+    var raw = document.getElementById('q-serial').value.trim();
+    if (!raw) return;
+    var norm = normalize(raw);
+    var found = AEDS.filter(function(a) { return normalize(a.serial) === norm; })[0];
+    if (found) { showRecord(found); } else { alert('Geen AED met dit serienummer gevonden in jouw account.'); }
+  };
+
+  window.switchTab = function(btn) {
+    document.querySelectorAll('.aed-dash .record-tab').forEach(function(t) { t.classList.remove('is-active'); });
+    document.querySelectorAll('.aed-dash .tab-panel').forEach(function(p) { p.classList.remove('is-active'); });
+    btn.classList.add('is-active');
+    document.querySelector('.aed-dash .tab-panel[data-panel="' + btn.dataset.tab + '"]').classList.add('is-active');
+  };
+
+  window.markChecked = function() {
+    alert('Bevestigd: gegevens zijn vandaag gecontroleerd. De volgende periodieke reminder wordt automatisch doorgeschoven.');
+  };
+
+  window.openAddModal = function() { document.getElementById('add-modal-overlay').classList.add('is-open'); document.body.style.overflow = 'hidden'; };
+  window.closeAddModal = function() { document.getElementById('add-modal-overlay').classList.remove('is-open'); document.body.style.overflow = ''; };
+
+  window.addEventListener('popstate', function() {
+    var match = location.pathname.match(/\/id\/([a-z0-9-]+)/i);
+    if (match) {
+      var found = AEDS.filter(function(a) { return a.id === match[1]; })[0];
+      if (found) { renderRecord(found); document.getElementById('aed-dash-root').classList.add('is-detail'); return; }
+    }
+    document.getElementById('aed-dash-root').classList.remove('is-detail');
+  });
+
+  (function checkDeepLink() {
+    var match = location.pathname.match(/\/id\/([a-z0-9-]+)/i);
+    if (match) {
+      var found = AEDS.filter(function(a) { return a.id === match[1]; })[0];
+      if (found) { showRecord(found, false); return; }
+    }
+  })();
+
+  renderList();
+})();
+</script>
+
+</body>
+</html>

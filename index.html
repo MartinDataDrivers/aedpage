@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AED.page — Mockups overzicht</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Outfit', system-ui, sans-serif;
+    background: #02090A; color: #D4D4D8;
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 2rem;
+  }
+  .wrap { max-width: 640px; width: 100%; }
+  h1 { font-size: 2rem; font-weight: 300; color: #fff; margin-bottom: 0.5rem; }
+  h1 span { color: #01CC9B; }
+  p.lead { color: #A1A1AA; margin-bottom: 2rem; font-size: 0.95rem; }
+  .card {
+    display: block; background: #061A1C; border: 1px solid #1E2C31; border-radius: 14px;
+    padding: 1.25rem 1.5rem; margin-bottom: 12px; text-decoration: none; color: inherit;
+    transition: border-color .15s;
+  }
+  .card:hover { border-color: #01CC9B; }
+  .card .tag {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; text-transform: uppercase;
+    letter-spacing: 0.1em; color: #01CC9B; display: block; margin-bottom: 6px;
+  }
+  .card h2 { font-size: 1.1rem; font-weight: 500; color: #fff; margin-bottom: 4px; }
+  .card p { font-size: 0.85rem; color: #A1A1AA; }
+  footer { margin-top: 2rem; font-size: 0.75rem; color: #71717A; font-family: 'JetBrains Mono', monospace; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>AED<span>.page</span> — mockups</h1>
+    <p class="lead">Interactieve verkenningen, gestyled volgens het AED.online-designsysteem. Zie het brondocument voor de volledige context.</p>
+
+    <a class="card" href="organisatie.html">
+      <span class="tag">Primair · Fleet</span>
+      <h2>Organisatie, locaties en rollen</h2>
+      <p>Gebouw/voertuig/vaartuig/vliegtuig-locaties, RBAC (Beheerder/Locatiebeheerder), QR-scan.</p>
+    </a>
+
+    <a class="card" href="dashboard.html">
+      <span class="tag">Primair · Individuele beheerder</span>
+      <h2>Mijn AEDs</h2>
+      <p>Compliance-dashboard voor een enkele beheerder: KPI's, asset-dossier, documenten, geschiedenis.</p>
+    </a>
+
+    <a class="card" href="check.html">
+      <span class="tag">Secundair · Publiek</span>
+      <h2>Zoek + detail (publieke check)</h2>
+      <p>Kentekencheck-stijl: zoek op serienummer, bekijk het rapport van die ene AED.</p>
+    </a>
+
+    <a class="card" href="verkenning.html">
+      <span class="tag">Gearchiveerd</span>
+      <h2>Eerste verkenning: publieke lijst</h2>
+      <p>Verlaten aanpak, bewaard ter referentie. Zie het brondocument, sectie 16.</p>
+    </a>
+
+    <footer>AED.page &middot; brondocument is leidend, dit zijn front-end-only mockups met voorbeelddata.</footer>
+  </div>
+</body>
+</html>

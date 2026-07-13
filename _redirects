@@ -1,0 +1,10 @@
+# Deze mockups zijn losse verkenningen die (nog) niet één gedeelde
+# routing-namespace delen. /id/* en /locatie/* wijzen daarom naar
+# organisatie.html, de meest actuele/primaire mockup. dashboard.html
+# en check.html gebruiken clientside dezelfde /id/{uuid}-paden zolang
+# je er via de app in navigeert (zoeken, klikken), maar een directe
+# refresh of gedeelde link op die URL valt terug op organisatie.html.
+# Zie README.md, sectie "Bekende beperking".
+
+/id/*        /organisatie.html   200
+/locatie/*   /organisatie.html   200
